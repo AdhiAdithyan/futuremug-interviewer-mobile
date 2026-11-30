@@ -75,12 +75,17 @@ class AuthRepository {
       '/devices/push-token',
       body: {'fcm_token': fcmToken},
     );
+    await _storage.savePushOptOut(optedOut: false);
     return data['push_enabled'] == true;
   }
 
   Future<void> unregisterPushToken() async {
     await _api.delete('/devices/push-token');
+    await _storage.savePushOptOut(optedOut: true);
   }
+
+  /// Whether the panel turned notifications off on this device.
+  Future<bool> pushOptedOut() => _storage.readPushOptOut();
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(

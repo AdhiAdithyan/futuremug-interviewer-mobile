@@ -70,11 +70,24 @@ class _FuturemugPanelAppState extends ConsumerState<FuturemugPanelApp>
 
   Future<void> _onTokenRefresh(String token) async {
     if (!_signedIn) return;
+    final repo = ref.read(authRepositoryProvider);
+    if (await repo.pushOptedOut()) return;
     try {
-      await ref.read(authRepositoryProvider).registerPushToken(token);
+      await repo.registerPushToken(token);
+      ref.invalidate(meProvider);
     } on Object catch (error) {
       AppLogger.warning('Push token update failed: $error');
     }
+  }
+
+  /// Sends this device's FCM token after sign-in or session restore.
+  /// Firebase only reports a token through onTokenRefresh when it changes,
+  /// so without this a restored session (or a login made before the token
+  /// was ready) leaves the server with push off for this device.
+  Future<void> _syncPushToken() async {
+    if (await ref.read(authRepositoryProvider).pushOptedOut()) return;
+    final token = await ref.read(pushServiceProvider).currentToken();
+    if (token != null) await _onTokenRefresh(token);
   }
 
   void _onPush(PushEvent event) {
@@ -122,6 +135,9 @@ class _FuturemugPanelAppState extends ConsumerState<FuturemugPanelApp>
   Widget build(BuildContext context) {
     // Drop cached data when the panel signs out.
     ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      if (previous is! Authenticated && next is Authenticated) {
+        unawaited(_syncPushToken());
+      }
       if (previous is Authenticated && next is Unauthenticated) {
         ref.invalidate(requestsControllerProvider);
         ref.invalidate(notificationsControllerProvider);

@@ -13,6 +13,7 @@ class SecureStorageService {
   static const _refreshTokenKey = 'fm_refresh_token';
   static const _panelKey = 'fm_panel_json';
   static const _deviceIdKey = 'fm_device_id';
+  static const _pushOptOutKey = 'fm_push_opt_out';
 
   Future<String?> readAccessToken() => _storage.read(key: _accessTokenKey);
 
@@ -47,11 +48,20 @@ class SecureStorageService {
   Future<void> saveDeviceId(String id) =>
       _storage.write(key: _deviceIdKey, value: id);
 
+  /// True once the panel turned notifications off in Settings.
+  Future<bool> readPushOptOut() async =>
+      await _storage.read(key: _pushOptOutKey) == 'true';
+
+  Future<void> savePushOptOut({required bool optedOut}) => optedOut
+      ? _storage.write(key: _pushOptOutKey, value: 'true')
+      : _storage.delete(key: _pushOptOutKey);
+
   /// Signs the device out. The install id is kept.
   Future<void> clearSession() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
     await _storage.delete(key: _panelKey);
+    await _storage.delete(key: _pushOptOutKey);
   }
 }
 
