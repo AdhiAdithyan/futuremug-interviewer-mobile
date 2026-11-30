@@ -1,172 +1,90 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:futuremug_interviewer/core/config/device_identity.dart';
+import 'package:futuremug_interviewer/core/logging/app_logger.dart';
 import 'package:futuremug_interviewer/core/network/api_client.dart';
-import 'package:futuremug_interviewer/core/network/api_exception.dart';
 import 'package:futuremug_interviewer/core/security/secure_storage_service.dart';
-import 'package:futuremug_interviewer/features/authentication/domain/evaluator_user.dart';
+import 'package:futuremug_interviewer/features/authentication/domain/panel.dart';
 
-class OtpChallenge {
-  const OtpChallenge({
-    required this.otpSessionId,
-    required this.expiresInSeconds,
-    required this.resendAfterSeconds,
-    this.maskedDestination,
-  });
-
-  final String otpSessionId;
-  final int expiresInSeconds;
-  final int resendAfterSeconds;
-  final String? maskedDestination;
-}
-
-/// All authentication calls. Endpoints follow the OpenAPI spec v1.4.2, except
-/// `POST /auth/register`, which the spec doesn't have yet (API gap G1).
+/// Sign-in, sessions and push-token registration (API v1 §02).
 class AuthRepository {
-  AuthRepository(this._api, this._storage);
+  AuthRepository(this._api, this._storage, this._device);
 
   final ApiClient _api;
   final SecureStorageService _storage;
+  final DeviceIdentity _device;
 
-  /// `countryCode` like `+91`, `phoneNumber` digits only.
-  Future<OtpChallenge> sendOtp({
-    required String countryCode,
-    required String phoneNumber,
-  }) async {
-    final data = await _api.post(
-      '/auth/otp/send',
-      body: {
-        'countryCode': countryCode,
-        'phoneNumber': phoneNumber,
-        'purpose': 'REGISTRATION_VERIFICATION',
-      },
-      options: ApiClient.publicCall,
-    );
-    return OtpChallenge(
-      otpSessionId: _requireString(data, 'otpSessionId'),
-      expiresInSeconds: _int(data['expiresInSeconds']) ?? 60,
-      resendAfterSeconds: _int(data['resendAvailableAfterSeconds']) ?? 30,
-      maskedDestination: data['maskedDestination'] as String?,
-    );
+  /// The cached panel if tokens are stored, else null.
+  Future<Panel?> restoreSession() async {
+    final token = await _storage.readAccessToken();
+    final refresh = await _storage.readRefreshToken();
+    if (token == null || refresh == null) return null;
+    final json = await _storage.readPanelJson();
+    return json == null ? null : Panel.fromJson(json);
   }
 
-  /// Returns a verification token that proves the phone was verified; it is
-  /// sent with [register].
-  Future<String> verifyOtp({
-    required String otpSessionId,
-    required String otpCode,
-  }) async {
-    final data = await _api.post(
-      '/auth/otp/verify',
-      body: {'otpSessionId': otpSessionId, 'otpCode': otpCode},
-      options: ApiClient.publicCall,
-    );
-    // The spec says verify returns tokens; until G1 is settled, accept either
-    // a `verificationToken` or an `accessToken`.
-    final token = data['verificationToken'] ?? data['accessToken'];
-    if (token is! String || token.isEmpty) {
-      throw const UnknownApiException('Verification failed. Please try again.');
-    }
-    return token;
-  }
-
-  /// Creates the account's username and password (API gap G1) and signs in.
-  Future<EvaluatorUser> register({
-    required String verificationToken,
-    required String username,
+  Future<Panel> login({
+    required String email,
     required String password,
-  }) async {
-    final data = await _api.post(
-      '/auth/register',
-      body: {
-        'verificationToken': verificationToken,
-        'username': username,
-        'password': password,
-      },
-      options: ApiClient.publicCall,
-    );
-    return _persistSession(data);
-  }
-
-  Future<EvaluatorUser> login({
-    required String username,
-    required String password,
+    String? fcmToken,
   }) async {
     final data = await _api.post(
       '/auth/login',
-      body: {'username': username, 'password': password, 'rememberMe': true},
-      options: ApiClient.publicCall,
-    );
-    return _persistSession(data);
-  }
-
-  /// Returns the `recoverySessionId` for [resetPassword].
-  Future<String> requestPasswordReset({required String email}) async {
-    final data = await _api.post(
-      '/auth/password/forgot',
-      body: {'email': email},
-      options: ApiClient.publicCall,
-    );
-    return _requireString(data, 'recoverySessionId');
-  }
-
-  Future<void> resetPassword({
-    required String recoverySessionId,
-    required String verificationCode,
-    required String newPassword,
-  }) async {
-    await _api.post(
-      '/auth/password/reset',
       body: {
-        'recoverySessionId': recoverySessionId,
-        'verificationCode': verificationCode,
-        'newPassword': newPassword,
+        'email': email,
+        'password': password,
+        'device_id': _device.deviceId,
+        'platform': _device.platform,
+        'app_version': _device.appVersion,
+        'device_name': _device.deviceName,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
       },
       options: ApiClient.publicCall,
     );
-  }
-
-  /// The user saved on this device, if a session exists.
-  Future<EvaluatorUser?> restoreSession() async {
-    final token = await _storage.readAccessToken();
-    if (token == null || token.isEmpty) return null;
-    final json = await _storage.readUserJson();
-    if (json == null) return null;
-    return EvaluatorUser.fromJson(json);
-  }
-
-  Future<void> updateStoredUser(EvaluatorUser user) =>
-      _storage.saveUserJson(user.toJson());
-
-  /// Clears tokens on this device. A server-side logout call can be added
-  /// once the spec defines one.
-  Future<void> signOut() => _storage.clearSession();
-
-  Future<EvaluatorUser> _persistSession(Map<String, dynamic> data) async {
-    final accessToken = _requireString(data, 'accessToken');
-    final userJson = data['user'];
-    if (userJson is! Map<String, dynamic>) {
-      throw const UnknownApiException('Sign-in response had no user profile.');
-    }
-    final user = EvaluatorUser.fromJson(userJson);
     await _storage.saveTokens(
-      accessToken: accessToken,
-      refreshToken: data['refreshToken'] as String?,
+      accessToken: data['access_token'] as String,
+      refreshToken: data['refresh_token'] as String,
     );
-    await _storage.saveUserJson(user.toJson());
-    return user;
+    final panel = Panel.fromJson(
+      (data['panel'] as Map<String, dynamic>?) ?? const {},
+    );
+    await _storage.savePanelJson(panel.toJson());
+    return panel;
   }
 
-  static String _requireString(Map<String, dynamic> data, String key) {
-    final value = data[key];
-    if (value is String && value.isNotEmpty) return value;
-    throw UnknownApiException('Unexpected server response (missing $key).');
+  Future<MeSummary> me() async {
+    final summary = MeSummary.fromJson(await _api.get('/me'));
+    await _storage.savePanelJson(summary.panel.toJson());
+    return summary;
   }
 
-  static int? _int(Object? value) => value is num ? value.toInt() : null;
+  /// Ends this device's session on the server (best effort) and clears
+  /// local tokens.
+  Future<void> logout() async {
+    try {
+      await _api.post('/auth/logout');
+    } on Object catch (error) {
+      AppLogger.warning('Logout call failed: $error');
+    }
+    await _storage.clearSession();
+  }
+
+  Future<void> clearLocalSession() => _storage.clearSession();
+
+  Future<bool> registerPushToken(String fcmToken) async {
+    final data =
+        await _api.post('/devices/push-token', body: {'fcm_token': fcmToken});
+    return data['push_enabled'] == true;
+  }
+
+  Future<void> unregisterPushToken() async {
+    await _api.delete('/devices/push-token');
+  }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(
     ref.watch(apiClientProvider),
     ref.watch(secureStorageServiceProvider),
+    ref.watch(deviceIdentityProvider),
   ),
 );

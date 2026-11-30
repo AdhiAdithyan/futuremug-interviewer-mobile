@@ -5,17 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///   flutter run --dart-define=APP_ENV=staging
 ///
 /// `mock` (the default) answers every request from in-app fixtures, so the
-/// app runs without a backend.
-enum AppEnvironment { mock, dev, staging, prod }
+/// app runs without a backend or Firebase files.
+enum AppEnvironment { mock, staging, prod }
 
 class AppConfig {
   const AppConfig({
     required this.environment,
     required this.baseUrl,
     this.connectTimeout = const Duration(seconds: 15),
-    this.receiveTimeout = const Duration(seconds: 20),
-    this.sendTimeout = const Duration(seconds: 20),
-    this.mockLatency = const Duration(milliseconds: 600),
+    this.receiveTimeout = const Duration(seconds: 30),
+    this.sendTimeout = const Duration(seconds: 30),
+    this.mockLatency = const Duration(milliseconds: 500),
   });
 
   factory AppConfig.fromEnvironment() {
@@ -27,7 +27,8 @@ class AppConfig {
     );
     return AppConfig(
       environment: environment,
-      baseUrl: overrideUrl.isNotEmpty ? overrideUrl : _defaultBaseUrl(environment),
+      baseUrl:
+          overrideUrl.isNotEmpty ? overrideUrl : _defaultBaseUrl(environment),
     );
   }
 
@@ -43,13 +44,12 @@ class AppConfig {
   bool get isMock => environment == AppEnvironment.mock;
   bool get isProduction => environment == AppEnvironment.prod;
 
-  // URLs from the OpenAPI spec (v1.4.2). `dev` has no server listed there;
-  // pass --dart-define=API_BASE_URL=... until the backend team provides one.
+  // Panel App API v1 (28 Nov 2026). Production URL is not published yet:
+  // pass --dart-define=API_BASE_URL=... once futuremug shares it.
   static String _defaultBaseUrl(AppEnvironment env) => switch (env) {
-        AppEnvironment.prod => 'https://api.futuremug.com/api/v1',
-        AppEnvironment.staging => 'https://staging-api.futuremug.com/api/v1',
-        AppEnvironment.dev => 'https://staging-api.futuremug.com/api/v1',
-        AppEnvironment.mock => 'https://mock.futuremug.local/api/v1',
+        AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
+        AppEnvironment.prod => 'https://newdev.futuremug.com/v1/api/panel',
+        AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
       };
 }
 

@@ -1,21 +1,20 @@
 import 'package:dio/dio.dart';
 import 'package:futuremug_interviewer/core/logging/app_logger.dart';
 
-/// Debug-only request log. Never prints tokens, passwords or OTP codes.
+/// Debug-only request log. Never prints passwords or tokens.
 class LoggingInterceptor extends Interceptor {
   static const _redactedKeys = {
     'password',
-    'newPassword',
-    'confirmPassword',
-    'otpCode',
-    'verificationCode',
-    'accessToken',
-    'refreshToken',
+    'access_token',
+    'refresh_token',
+    'fcm_token',
   };
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    AppLogger.debug('→ ${options.method} ${options.path} ${_redact(options.data)}');
+    AppLogger.debug(
+      '→ ${options.method} ${options.path} ${_redact(options.data)}',
+    );
     handler.next(options);
   }
 

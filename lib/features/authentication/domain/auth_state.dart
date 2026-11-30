@@ -1,11 +1,11 @@
-import 'package:futuremug_interviewer/features/authentication/domain/evaluator_user.dart';
+import 'package:futuremug_interviewer/features/authentication/domain/panel.dart';
 
 /// Where the app stands on sign-in. The router redirects on every change.
 sealed class AuthState {
   const AuthState();
 }
 
-/// Still reading the stored session at start-up (splash screen).
+/// Still reading the stored session at start-up.
 class AuthUnknown extends AuthState {
   const AuthUnknown();
 }
@@ -18,7 +18,7 @@ class Unauthenticated extends AuthState {
 }
 
 class Authenticated extends AuthState {
-  const Authenticated(this.user);
+  const Authenticated(this.panel);
 
-  final EvaluatorUser user;
+  final Panel panel;
 }

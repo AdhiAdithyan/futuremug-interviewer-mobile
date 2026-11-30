@@ -1,0 +1,186 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:futuremug_interviewer/core/logging/app_logger.dart';
+import 'package:futuremug_interviewer/core/utils/json_read.dart';
+import 'package:futuremug_interviewer/features/notifications/domain/app_notification.dart';
+
+/// A push the app should react to (opened, or arrived in the foreground).
+class PushEvent {
+  const PushEvent({required this.type, required this.data, required this.opened});
+
+  final NotificationType type;
+  final Map<String, dynamic> data;
+
+  /// True when the panel tapped the notification.
+  final bool opened;
+
+  int? get requestId => JsonRead.intOrNull(data['request_id']);
+  int? get interviewId => JsonRead.intOrNull(data['interview_id']);
+}
+
+/// Whether Firebase started (false in mock mode or before the futuremug
+/// Firebase files are added). Set in `main.dart`.
+final firebaseReadyProvider = Provider<bool>((ref) => false);
+
+/// Firebase Cloud Messaging wiring (API v1 §03):
+/// * permission (Android 13+ / iOS) and the `panel_alerts` channel
+/// * token for login, plus `onTokenRefresh`
+/// * visible pushes shown while the app is open; taps routed by `data.type`
+/// * silent `request_closed` removes the request from the list
+class PushService {
+  PushService({required this.enabled});
+
+  final bool enabled;
+
+  static const channelId = 'panel_alerts';
+  static const _channel = AndroidNotificationChannel(
+    channelId,
+    'Interview alerts',
+    description: 'New requests, new times and attendance confirmations',
+    importance: Importance.high,
+  );
+
+  final _events = StreamController<PushEvent>.broadcast();
+  final _local = FlutterLocalNotificationsPlugin();
+  bool _started = false;
+
+  /// Pushes for the app to handle (navigation, list refresh).
+  Stream<PushEvent> get events => _events.stream;
+
+  /// Called whenever Firebase issues a new token (send it to the server).
+  void Function(String token)? onTokenRefresh;
+
+  Future<void> start() async {
+    if (!enabled || _started) return;
+    _started = true;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission();
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: false, // We show our own local notification instead.
+        badge: true,
+        sound: false,
+      );
+
+      await _local.initialize(
+        const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          iOS: DarwinInitializationSettings(),
+        ),
+        onDidReceiveNotificationResponse: (response) {
+          final payload = response.payload;
+          if (payload == null) return;
+          final data = jsonDecode(payload);
+          if (data is Map<String, dynamic>) _emit(data, opened: true);
+        },
+      );
+      if (Platform.isAndroid) {
+        await _local
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.createNotificationChannel(_channel);
+      }
+
+      messaging.onTokenRefresh.listen((token) => onTokenRefresh?.call(token));
+      FirebaseMessaging.onMessage.listen(_onForeground);
+      FirebaseMessaging.onMessageOpenedApp
+          .listen((m) => _emit(m.data, opened: true));
+
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) {
+        // Let the router finish its first build first.
+        Future<void>.delayed(
+          const Duration(milliseconds: 600),
+          () => _emit(initial.data, opened: true),
+        );
+      }
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Push setup failed', error, stackTrace);
+    }
+  }
+
+  /// The FCM token, or null when push is unavailable.
+  Future<String?> currentToken() async {
+    if (!enabled) return null;
+    try {
+      if (Platform.isIOS) {
+        // The APNs token must exist before FCM can issue one.
+        await FirebaseMessaging.instance.getAPNSToken();
+      }
+      return await FirebaseMessaging.instance.getToken();
+    } on Object catch (error) {
+      AppLogger.warning('Could not get FCM token: $error');
+      return null;
+    }
+  }
+
+  void _onForeground(RemoteMessage message) {
+    final type = NotificationType.parse(message.data['type']);
+    final notification = message.notification;
+    if (type != NotificationType.requestClosed && notification != null) {
+      unawaited(
+        _local.show(
+          message.hashCode,
+          notification.title,
+          notification.body,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              channelId,
+              'Interview alerts',
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+            iOS: DarwinNotificationDetails(),
+          ),
+          payload: jsonEncode(message.data),
+        ),
+      );
+    }
+    _emit(message.data, opened: false);
+  }
+
+  void _emit(Map<String, dynamic> data, {required bool opened}) {
+    _events.add(
+      PushEvent(
+        type: NotificationType.parse(data['type']),
+        data: data,
+        opened: opened,
+      ),
+    );
+  }
+
+  void dispose() => _events.close();
+}
+
+final pushServiceProvider = Provider<PushService>((ref) {
+  final service = PushService(enabled: ref.watch(firebaseReadyProvider));
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Starts Firebase if its platform files are present. Returns false (and
+/// the app runs without push) otherwise.
+Future<bool> initFirebase({required bool isMock}) async {
+  if (isMock) return false;
+  try {
+    await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
+    return true;
+  } on Object catch (error) {
+    AppLogger.warning(
+      'Firebase not configured (add google-services.json / '
+      'GoogleService-Info.plist): $error',
+    );
+    return false;
+  }
+}
+
+/// Visible pushes are shown by the OS in the background; nothing to do here.
+@pragma('vm:entry-point')
+Future<void> firebaseBackgroundHandler(RemoteMessage message) async {}

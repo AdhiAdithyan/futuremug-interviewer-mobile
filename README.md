@@ -1,115 +1,102 @@
-# Futuremug Interviewer
+# Futuremug Panel App
 
-Flutter app (Android + iOS) for Futuremug interviewers: sign-up and sign-in,
-profile, availability, interviews, reports and earnings.
+Flutter app (Android + iOS) for futuremug interview panel members: receive
+interview requests by push, accept a slot or decline, confirm attendance
+30 minutes before, and join the interview in the browser.
 
-Stack: Flutter · Riverpod · go_router · Dio · Drift (SQLite) · flutter_secure_storage.
+Built against **Panel App API v1** (28 Nov 2026) and the UI/UX spec (Parts 1–14).
+
+Stack: Flutter · Riverpod · go_router · Dio · flutter_secure_storage · Firebase Cloud Messaging.
 
 ## Getting started
 
 ```bash
 flutter pub get
-flutter run                                   # mock API (default)
-flutter run --dart-define=APP_ENV=staging     # staging API
+flutter run                                   # mock API (default, no backend needed)
+flutter run --dart-define=APP_ENV=staging     # https://newdev.futuremug.com/v1/api/panel
+flutter run --dart-define=APP_ENV=prod --dart-define=API_BASE_URL=https://...
 ```
 
-### Environments
+| `APP_ENV` | Backend |
+| --- | --- |
+| `mock` (default) | In-app fake of API v1. A **MOCK** banner shows in the corner. Push is off. |
+| `staging` | `https://newdev.futuremug.com/v1/api/panel` |
+| `prod` | Pass `API_BASE_URL` (futuremug hasn't published the production URL yet). |
 
-| `APP_ENV` | Backend | Notes |
-| --- | --- | --- |
-| `mock` (default) | In-app fixtures | No server needed. A **MOCK** banner shows in the corner. |
-| `dev` | Set with `--dart-define=API_BASE_URL=...` | Falls back to staging. |
-| `staging` | `https://staging-api.futuremug.com/api/v1` | |
-| `prod` | `https://api.futuremug.com/api/v1` | |
-
-### Mock accounts
+### Mock mode try-outs
 
 | Do this | Result |
 | --- | --- |
-| Sign in with any username and password | Dashboard |
-| Sign in as `newuser` | Profile setup (profile not complete) |
-| Use the password `wrong` | "Incorrect username or password" |
-| Enter OTP `000000` | "That code is not correct"; any other 6 digits pass |
-| Choose the username `taken` at sign-up | "That username is already taken" |
-| Finish sign-up (or sign in as `newuser`) | 4-step profile setup: personal → professional → skills → documents |
+| Sign in with any email + password | Dashboard |
+| Password `wrong` | "Incorrect email or password" |
+| Request **#41**, 3:00 PM slot | Greyed out with a clash message |
+| Accept request **#42** | 409 `already_taken`: removed from the list |
+| Interview **Android Developer** (starts in 25 min) | Confirm / Can't join buttons |
 
-Documents can be uploaded from files, the camera or the photo library, and
-opened from the list (in mock mode, opening a document that wasn't uploaded
-from this phone shows a sample PDF).
+## Firebase setup (push) — required for staging / prod
 
-The mock server keeps profile edits and uploaded documents in memory until
-the app restarts. Profile setup progress is saved on the device after each
-step, so closing the app resumes at the same step.
+1. Get from futuremug: `google-services.json` and `GoogleService-Info.plist`.
+2. Put them in `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist`
+   (add the plist to the Runner target in Xcode).
+3. Xcode → Runner → Signing & Capabilities: add **Push Notifications** and
+   **Background Modes → Remote notifications** (the Info.plist key is already set).
+4. futuremug uploads the APNs auth key (.p8) to their Firebase project.
 
-### API endpoints not in the spec yet
+Without these files the app still builds and runs; push is simply off.
 
-The app already calls these; the mock answers them. The backend team needs
-to add them (see the review doc's API gaps):
+## How the app maps to API v1
 
-| Gap | Endpoint |
+| Screen | Endpoints |
 | --- | --- |
-| G1 | `POST /auth/register` |
-| G2 | `GET/PUT /evaluator/profile`, `POST /evaluator/profile/documents`, `DELETE /evaluator/profile/documents/{id}`, `GET /evaluator/profile/documents/{id}/download` (file bytes) |
-| G7 | New `documentType` values: `DEGREE_CERTIFICATE`, `EXPERIENCE_LETTER`, `PROFILE_PHOTO`, `OTHER` (the spec has only `RESUME_CV`, `CERTIFICATION`, `IDENTITY_PROOF`) |
-| — | A token refresh endpoint (today an expired session signs the user out) |
+| Splash | `GET /app-version` (blocks the app when `force_update`) |
+| Login | `POST /auth/login` (email, password, device_id, platform, app_version, device_name, fcm_token) |
+| Dashboard / Profile | `GET /me` |
+| Requests | `GET /requests`, `GET /requests/{id}`, `POST …/accept` (`slot_start`), `POST …/decline` (`reason`) |
+| Interviews | `GET /interviews?filter=upcoming\|today\|completed&page=`, `GET /interviews/{id}`, `POST …/confirm` (`response`, `reason`) |
+| Notifications | `GET /notifications?limit=&before_id=`, `POST /notifications/read` |
+| Settings | `POST` / `DELETE /devices/push-token`, `POST /auth/logout` |
+
+* **Sessions:** access token 24 h, refresh token 90 days, both in Keychain/Keystore.
+  `401 token_expired` → `POST /auth/refresh` and retry once; any other 401 → login.
+* **Errors:** the envelope's `error.message` is shown as-is. `409` (`already_taken`,
+  `slot_clash`, `too_late`) refreshes the list.
+* **Push types:** `new_request` / `request_updated` → request detail;
+  `confirm_attendance` → interview detail; silent `request_closed` → removed from the list.
+* **Join:** `join_url` opens in the system browser (not a WebView) so camera and mic work.
+* **Search / filter / sort** run on the device (the API has no parameters for them).
+
+### Not in Phase 1 (no API yet)
+
+Forgot / change password, profile editing, earnings, availability calendar.
 
 ## Project structure
 
 ```
 lib/
-  main.dart                  start-up, error handlers
-  app.dart                   MaterialApp + root provider overrides
+  main.dart                 start-up: Firebase, device id, ProviderScope
+  app.dart                  MaterialApp, push handling, refresh on resume
   core/
-    config/                  environments (APP_ENV)
-    database/                Drift SQLite vault (drafts, cache)
-    network/                 ApiClient, ApiException, interceptors, mock API
-    router/                  routes, auth redirect rules, bottom tabs
-    security/                secure token storage
-    theme/                   colours, theme (Plus Jakarta Sans bundled)
-    logging/
-  features/<feature>/
-    data/                    repositories (API + local)
-    domain/                  models and rules
-    application/             Riverpod controllers
-    presentation/            screens and widgets
-  shared/widgets/            reusable UI (buttons, cards, step header)
+    config/                 environments, device identity
+    network/                Dio client, envelope, errors, auth/refresh, mock API
+    push/                   FCM + local notifications (panel_alerts channel)
+    router/                 routes, redirect rules, bottom navigation
+    security/               secure storage
+    theme/  utils/
+  features/
+    app_version/            version check, force update screen
+    authentication/         login, session, /me
+    dashboard/
+    requests/               list, detail, accept / decline
+    interviews/             list (tabs, paging), detail, confirm, join
+    notifications/          inbox
+    profile/                profile, settings
+  shared/widgets/           buttons, chips, empty / error / loading states
+test/                       redirect rules, API errors, models, mock flows, widget test
 ```
 
-Rules of thumb:
-
-- Screens never call Dio directly: screen → controller → repository → `ApiClient`.
-- `ApiClient` throws only `ApiException` subtypes; show `e.message` to the user.
-- Route paths live in `AppRoutes`; access rules live in `resolveAuthRedirect`
-  (unit-tested).
-- Read colours and text styles from `Theme.of(context)`.
-
-## Checks (same as CI)
+## Checks
 
 ```bash
-dart format lib test
 flutter analyze
 flutter test
 ```
-
-CI (`.github/workflows/flutter_ci.yml`) runs these on every push and pull
-request, then builds a debug APK against the mock API.
-
-## Android release signing
-
-Create `android/key.properties` (git-ignored):
-
-```
-storeFile=/absolute/path/to/upload-keystore.jks
-storePassword=...
-keyAlias=upload
-keyPassword=...
-```
-
-Without it, release builds are signed with the debug key so they still build.
-Those builds can't be uploaded to the Play Store.
-
-## Database
-
-`lib/core/database/app_database.dart` uses Drift's SQL API without code
-generation. To change the schema, bump `schemaVersion` and add an
-`onUpgrade` step.

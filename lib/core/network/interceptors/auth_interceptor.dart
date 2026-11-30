@@ -1,18 +1,39 @@
 import 'package:dio/dio.dart';
+import 'package:futuremug_interviewer/core/network/api_exception.dart';
 
-/// Put `extra: {AuthInterceptor.skipAuth: true}` on requests that must not
-/// carry a token (OTP, login, password reset).
+/// Adds `Authorization: Bearer` and handles 401s (API v1 §01–02):
+///
+/// * `401 token_expired` → call `/auth/refresh`, store the new pair, retry
+///   the original call once.
+/// * any other 401 (or a failed refresh) → [onSessionEnded], which clears
+///   the tokens and shows the login screen.
+///
+/// Parallel 401s share one refresh call.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
-    required Future<String?> Function() readAccessToken,
-    required void Function() onUnauthorized,
-  })  : _readAccessToken = readAccessToken,
-        _onUnauthorized = onUnauthorized;
+    required this.dio,
+    required this.readAccessToken,
+    required this.refreshTokens,
+    required this.onSessionEnded,
+  });
 
+  /// Put `extra: {AuthInterceptor.skipAuth: true}` on login, refresh and
+  /// app-version (the three calls that need no token).
   static const String skipAuth = 'skipAuth';
+  static const String _retried = 'authRetried';
 
-  final Future<String?> Function() _readAccessToken;
-  final void Function() _onUnauthorized;
+  final Dio dio;
+  final Future<String?> Function() readAccessToken;
+
+  /// Returns the new access token, or `null` if the refresh failed.
+  final Future<String?> Function() refreshTokens;
+  final void Function() onSessionEnded;
+
+  Future<String?>? _refreshing;
+
+  Future<String?> _refreshOnce() {
+    return _refreshing ??= refreshTokens().whenComplete(() => _refreshing = null);
+  }
 
   @override
   Future<void> onRequest(
@@ -20,7 +41,7 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     if (options.extra[skipAuth] != true) {
-      final token = await _readAccessToken();
+      final token = await readAccessToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
@@ -29,13 +50,32 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    final isAuthenticatedCall = err.requestOptions.extra[skipAuth] != true;
-    if (isAuthenticatedCall && err.response?.statusCode == 401) {
-      // The spec has no token-refresh endpoint yet, so an expired session
-      // signs the user out. Add a refresh-and-retry here once it exists.
-      _onUnauthorized();
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final options = err.requestOptions;
+    final isAuthenticatedCall = options.extra[skipAuth] != true;
+    if (!isAuthenticatedCall || err.response?.statusCode != 401) {
+      return handler.next(err);
     }
+
+    final (code, _) = ApiException.readError(err.response?.data);
+    if (code == 'token_expired' && options.extra[_retried] != true) {
+      final newToken = await _refreshOnce();
+      if (newToken != null) {
+        try {
+          options.headers['Authorization'] = 'Bearer $newToken';
+          options.extra[_retried] = true;
+          final response = await dio.fetch<dynamic>(options);
+          return handler.resolve(response);
+        } on DioException catch (retryError) {
+          return handler.next(retryError);
+        }
+      }
+    }
+
+    onSessionEnded();
     handler.next(err);
   }
 }

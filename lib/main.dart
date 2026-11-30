@@ -2,23 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:futuremug_interviewer/app.dart';
-import 'package:futuremug_interviewer/core/database/app_database.dart';
+import 'package:futuremug_interviewer/core/config/app_config.dart';
+import 'package:futuremug_interviewer/core/config/device_identity.dart';
 import 'package:futuremug_interviewer/core/logging/app_logger.dart';
+import 'package:futuremug_interviewer/core/push/push_service.dart';
+import 'package:futuremug_interviewer/core/security/secure_storage_service.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Framework errors (build/layout/paint).
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    AppLogger.error(
-      'Flutter error',
-      details.exception,
-      details.stack,
-    );
+    AppLogger.error('Flutter error', details.exception, details.stack);
   };
-
-  // Errors outside the framework (async gaps, platform channels).
   WidgetsBinding.instance.platformDispatcher.onError = (error, stackTrace) {
     AppLogger.error('Uncaught error', error, stackTrace);
     return true;
@@ -29,18 +26,30 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  final database = AppDatabase.open();
+  final config = AppConfig.fromEnvironment();
+  final firebaseReady = await initFirebase(isMock: config.isMock);
+  final storage = SecureStorageService(
+    const FlutterSecureStorage(
+      aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    ),
+  );
+  final device = await loadDeviceIdentity(storage);
 
   runApp(
     ProviderScope(
-      overrides: appRootOverrides(database: database),
+      overrides: [
+        ...appRootOverrides(),
+        appConfigProvider.overrideWithValue(config),
+        deviceIdentityProvider.overrideWithValue(device),
+        firebaseReadyProvider.overrideWithValue(firebaseReady),
+      ],
       observers: const [_ProviderErrorLogger()],
-      child: const FuturemugInterviewerApp(),
+      child: const FuturemugPanelApp(),
     ),
   );
 }
 
-/// Logs providers that fail; successful updates are not logged (too noisy).
+/// Logs providers that fail.
 class _ProviderErrorLogger extends ProviderObserver {
   const _ProviderErrorLogger();
 

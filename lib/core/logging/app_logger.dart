@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Minimal logger. Debug builds print to the console; release builds stay
-/// silent until a crash-reporting service is wired into [_report] (1F).
+/// silent until Crashlytics is wired into [_report].
 abstract final class AppLogger {
   static void debug(String message) {
     if (kDebugMode) debugPrint('[debug] $message');
@@ -20,6 +20,6 @@ abstract final class AppLogger {
   }
 
   static void _report(String message, Object error, StackTrace? stackTrace) {
-    // TODO(1F): forward to Crashlytics / Sentry.
+    // TODO: forward to Firebase Crashlytics.
   }
 }

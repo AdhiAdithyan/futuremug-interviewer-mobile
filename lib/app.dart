@@ -1,48 +1,151 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:futuremug_interviewer/core/config/app_config.dart';
-import 'package:futuremug_interviewer/core/database/app_database.dart';
+import 'package:futuremug_interviewer/core/logging/app_logger.dart';
 import 'package:futuremug_interviewer/core/network/api_client.dart';
+import 'package:futuremug_interviewer/core/push/push_service.dart';
 import 'package:futuremug_interviewer/core/router/app_router.dart';
-import 'package:futuremug_interviewer/core/theme/futuremug_app_theme.dart';
+import 'package:futuremug_interviewer/core/router/app_routes.dart';
+import 'package:futuremug_interviewer/core/theme/app_theme.dart';
 import 'package:futuremug_interviewer/features/authentication/application/auth_controller.dart';
+import 'package:futuremug_interviewer/features/authentication/data/auth_repository.dart';
+import 'package:futuremug_interviewer/features/authentication/domain/auth_state.dart';
+import 'package:futuremug_interviewer/features/interviews/application/interviews_controller.dart';
+import 'package:futuremug_interviewer/features/notifications/application/notifications_controller.dart';
+import 'package:futuremug_interviewer/features/notifications/domain/app_notification.dart';
+import 'package:futuremug_interviewer/features/requests/application/requests_controller.dart';
 
-/// Overrides every root `ProviderScope` needs (the app and widget tests).
-List<Override> appRootOverrides({required AppDatabase database}) => [
-      appDatabaseProvider.overrideWithValue(database),
-      // A 401 on any authenticated call signs the user out.
-      sessionExpiredCallbackProvider.overrideWith(
-        (ref) =>
-            () => ref.read(authControllerProvider.notifier).onSessionExpired(),
+/// Overrides every root `ProviderScope` needs (the app and tests).
+List<Override> appRootOverrides() => [
+      // A revoked session or failed refresh signs the panel out.
+      sessionEndedCallbackProvider.overrideWith(
+        (ref) => () => ref.read(authControllerProvider.notifier).onSessionEnded(),
       ),
     ];
 
-class FuturemugInterviewerApp extends ConsumerWidget {
-  const FuturemugInterviewerApp({super.key});
+class FuturemugPanelApp extends ConsumerStatefulWidget {
+  const FuturemugPanelApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FuturemugPanelApp> createState() => _FuturemugPanelAppState();
+}
+
+class _FuturemugPanelAppState extends ConsumerState<FuturemugPanelApp>
+    with WidgetsBindingObserver {
+  StreamSubscription<PushEvent>? _pushSub;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final push = ref.read(pushServiceProvider);
+    push.onTokenRefresh = _onTokenRefresh;
+    _pushSub = push.events.listen(_onPush);
+    unawaited(push.start());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pushSub?.cancel();
+    super.dispose();
+  }
+
+  bool get _signedIn => ref.read(authControllerProvider) is Authenticated;
+
+  /// Refresh requests and the inbox when the app returns to the foreground.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _signedIn) _refreshFeeds();
+  }
+
+  void _refreshFeeds() {
+    ref.invalidate(requestsControllerProvider);
+    ref.invalidate(notificationsControllerProvider);
+    ref.invalidate(meProvider);
+  }
+
+  Future<void> _onTokenRefresh(String token) async {
+    if (!_signedIn) return;
+    try {
+      await ref.read(authRepositoryProvider).registerPushToken(token);
+    } on Object catch (error) {
+      AppLogger.warning('Push token update failed: $error');
+    }
+  }
+
+  void _onPush(PushEvent event) {
+    if (!_signedIn) return;
+    switch (event.type) {
+      case NotificationType.requestClosed:
+        final id = event.requestId;
+        if (id != null) {
+          ref.read(requestsControllerProvider.notifier).remove(id);
+          ref.invalidate(requestDetailProvider(id));
+        }
+        return;
+      case NotificationType.newRequest:
+      case NotificationType.requestUpdated:
+        ref.invalidate(requestsControllerProvider);
+      case NotificationType.confirmAttendance:
+        refreshAllInterviews(ref.invalidate);
+      case NotificationType.unknown:
+        break;
+    }
+    ref.invalidate(notificationsControllerProvider);
+    ref.invalidate(meProvider);
+
+    if (!event.opened) return;
+    final router = ref.read(appRouterProvider);
+    switch (event.type) {
+      case NotificationType.newRequest:
+      case NotificationType.requestUpdated:
+        final id = event.requestId;
+        router.go(id == null ? AppRoutes.requests : AppRoutes.requestDetail(id));
+      case NotificationType.confirmAttendance:
+        final id = event.interviewId;
+        router.go(
+          id == null ? AppRoutes.interviews : AppRoutes.interviewDetail(id),
+        );
+      case NotificationType.requestClosed:
+      case NotificationType.unknown:
+        router.go(AppRoutes.notifications);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Drop cached data when the panel signs out.
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      if (previous is Authenticated && next is Unauthenticated) {
+        ref.invalidate(requestsControllerProvider);
+        ref.invalidate(notificationsControllerProvider);
+        ref.invalidate(meProvider);
+        refreshAllInterviews(ref.invalidate);
+        ref.read(requestQueryProvider.notifier).state = const RequestQuery();
+      }
+    });
+
     final router = ref.watch(appRouterProvider);
     final config = ref.watch(appConfigProvider);
 
     return MaterialApp.router(
-      title: 'Futuremug Interviewer',
+      title: 'Futuremug Panel',
       debugShowCheckedModeBanner: false,
-      theme: FuturemugAppTheme.whiteTheme,
+      theme: AppTheme.light,
       themeMode: ThemeMode.light,
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        // Allow large text for accessibility, but cap extreme sizes that
-        // break fixed layouts such as the OTP boxes.
-        final scaled = media.copyWith(
-          textScaler: media.textScaler.clamp(
-            minScaleFactor: 0.85,
-            maxScaleFactor: 2.0,
-          ),
-        );
         final content = MediaQuery(
-          data: scaled,
+          data: media.copyWith(
+            textScaler: media.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 2.0,
+            ),
+          ),
           child: child ?? const SizedBox.shrink(),
         );
         if (!config.isMock) return content;

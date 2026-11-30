@@ -1,29 +1,29 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:futuremug_interviewer/core/router/app_routes.dart';
 import 'package:futuremug_interviewer/core/router/auth_redirect.dart';
 import 'package:futuremug_interviewer/core/router/scaffold_with_navbar.dart';
+import 'package:futuremug_interviewer/features/app_version/app_version.dart';
+import 'package:futuremug_interviewer/features/app_version/force_update_screen.dart';
 import 'package:futuremug_interviewer/features/authentication/application/auth_controller.dart';
-import 'package:futuremug_interviewer/features/authentication/application/sign_up_flow_controller.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/create_account_screen.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/forgot_password_screen.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/otp_verification_screen.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/phone_auth_screen.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/sign_in_screen.dart';
-import 'package:futuremug_interviewer/features/authentication/presentation/screens/splash_screen.dart';
-import 'package:futuremug_interviewer/features/calendar/presentation/screens/availability_calendar_screen.dart';
-import 'package:futuremug_interviewer/features/dashboard/presentation/screens/dashboard_home_screen.dart';
-import 'package:futuremug_interviewer/features/earnings/presentation/screens/earnings_dashboard_screen.dart';
-import 'package:futuremug_interviewer/features/interviews/presentation/screens/interview_schedules_screen.dart';
-import 'package:futuremug_interviewer/features/profile/presentation/screens/edit_profile_screens.dart';
-import 'package:futuremug_interviewer/features/profile/presentation/screens/profile_overview_screen.dart';
-import 'package:futuremug_interviewer/features/profile/presentation/screens/profile_setup_screen.dart';
+import 'package:futuremug_interviewer/features/authentication/presentation/login_screen.dart';
+import 'package:futuremug_interviewer/features/authentication/presentation/splash_screen.dart';
+import 'package:futuremug_interviewer/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:futuremug_interviewer/features/interviews/presentation/interview_detail_screen.dart';
+import 'package:futuremug_interviewer/features/interviews/presentation/interview_list_screen.dart';
+import 'package:futuremug_interviewer/features/notifications/presentation/notifications_screen.dart';
+import 'package:futuremug_interviewer/features/profile/presentation/profile_screen.dart';
+import 'package:futuremug_interviewer/features/profile/presentation/settings_screen.dart';
+import 'package:futuremug_interviewer/features/requests/presentation/request_detail_screen.dart';
+import 'package:futuremug_interviewer/features/requests/presentation/request_list_screen.dart';
+import 'package:go_router/go_router.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-/// Re-runs the router's redirect whenever auth or sign-up state changes.
+/// Set by the splash screen once the version check and session read finish.
+final startupDoneProvider = StateProvider<bool>((ref) => false);
+
 class _RouterRefresh extends ChangeNotifier {
   void notify() => notifyListeners();
 }
@@ -32,23 +32,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh();
   ref
     ..listen(authControllerProvider, (_, __) => refresh.notify())
-    ..listen(signUpFlowProvider, (_, __) => refresh.notify())
+    ..listen(startupDoneProvider, (_, __) => refresh.notify())
+    ..listen(appVersionProvider, (_, __) => refresh.notify())
     ..onDispose(refresh.dispose);
+
+  int idOf(GoRouterState state) =>
+      int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     debugLogDiagnostics: kDebugMode,
     refreshListenable: refresh,
-    redirect: (context, state) {
-      final signUp = ref.read(signUpFlowProvider);
-      return resolveAuthRedirect(
-        auth: ref.read(authControllerProvider),
-        location: state.matchedLocation,
-        hasOtpSession: signUp.hasOtpSession,
-        isPhoneVerified: signUp.isPhoneVerified,
-      );
-    },
+    redirect: (context, state) => resolveRedirect(
+      startupDone: ref.read(startupDoneProvider),
+      forceUpdate: ref.read(appVersionProvider)?.forceUpdate ?? false,
+      auth: ref.read(authControllerProvider),
+      location: state.matchedLocation,
+    ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => AppRoutes.splash),
       GoRoute(
@@ -57,29 +58,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (_, state) => SignInScreen(
-          prefilledUsername: state.uri.queryParameters['username'],
-        ),
+        builder: (_, __) => const LoginScreen(),
       ),
       GoRoute(
-        path: AppRoutes.forgotPassword,
-        builder: (_, __) => const ForgotPasswordScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.signUpPhone,
-        builder: (_, __) => const PhoneAuthScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.signUpOtp,
-        builder: (_, __) => const OtpVerificationScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.signUpCredentials,
-        builder: (_, __) => const CreateAccountScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.profileSetup,
-        builder: (_, __) => const ProfileSetupScreen(),
+        path: AppRoutes.forceUpdate,
+        builder: (_, __) => const ForceUpdateScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, __, navigationShell) =>
@@ -89,7 +72,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.dashboard,
-                builder: (_, __) => const DashboardHomeScreen(),
+                builder: (_, __) => const DashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.requests,
+                builder: (_, __) => const RequestListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        RequestDetailScreen(requestId: idOf(state)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -97,23 +95,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.interviews,
-                builder: (_, __) => const InterviewSchedulesScreen(),
+                builder: (_, __) => const InterviewListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        InterviewDetailScreen(interviewId: idOf(state)),
+                  ),
+                ],
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.availability,
-                builder: (_, __) => const AvailabilityCalendarScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.earnings,
-                builder: (_, __) => const EarningsDashboardScreen(),
+                path: AppRoutes.notifications,
+                builder: (_, __) => const NotificationsScreen(),
               ),
             ],
           ),
@@ -121,19 +118,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.profile,
-                builder: (_, __) => const ProfileOverviewScreen(),
+                builder: (_, __) => const ProfileScreen(),
                 routes: [
                   GoRoute(
-                    path: 'personal',
-                    builder: (_, __) => const EditPersonalDetailsScreen(),
-                  ),
-                  GoRoute(
-                    path: 'professional',
-                    builder: (_, __) => const EditProfessionalDetailsScreen(),
-                  ),
-                  GoRoute(
-                    path: 'skills',
-                    builder: (_, __) => const EditSkillsScreen(),
+                    path: 'settings',
+                    builder: (_, __) => const SettingsScreen(),
                   ),
                 ],
               ),

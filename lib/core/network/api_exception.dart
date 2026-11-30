@@ -1,21 +1,20 @@
 import 'package:dio/dio.dart';
 
-/// Every failed API call surfaces as one of these. Screens show [message];
-/// controllers can branch on the subtype (e.g. [ConflictException] for a
-/// double-booked slot).
+/// Every failed API call surfaces as one of these. The backend writes
+/// `error.message` for panels, so screens show [message] as it is.
+/// Branch on [code] (e.g. `already_taken`, `slot_clash`) where needed.
 sealed class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode, this.errorCode});
+  const ApiException(this.message, {this.statusCode, this.code});
 
   final String message;
   final int? statusCode;
 
-  /// Machine-readable code from the backend body (`errorCode`), if any.
-  final String? errorCode;
+  /// `error.code` from the envelope (API v1 §01), if any.
+  final String? code;
 
   @override
-  String toString() => '$runtimeType($statusCode, $errorCode): $message';
+  String toString() => '$runtimeType($statusCode, $code): $message';
 
-  /// Maps any error thrown by Dio (or anything else) to an [ApiException].
   static ApiException from(Object error) {
     if (error is ApiException) return error;
     if (error is DioException) return _fromDio(error);
@@ -30,7 +29,6 @@ sealed class ApiException implements Exception {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-      case DioExceptionType.transformTimeout:
         return const TimeoutApiException();
       case DioExceptionType.connectionError:
         return const NetworkException();
@@ -40,9 +38,6 @@ sealed class ApiException implements Exception {
         return const NetworkException(
           'Secure connection failed. Check your network and try again.',
         );
-      case DioExceptionType.badResponse:
-      case DioExceptionType.unknown:
-        break;
       default:
         break;
     }
@@ -51,63 +46,59 @@ sealed class ApiException implements Exception {
     if (response == null) return const NetworkException();
 
     final status = response.statusCode ?? 0;
-    final body = response.data;
-    final serverMessage = _readString(body, 'message');
-    final errorCode = _readString(body, 'errorCode');
+    final (code, serverMessage) = readError(response.data);
 
     return switch (status) {
       400 || 422 => ValidationException(
-          serverMessage ?? 'Some details are not valid. Please check and try again.',
+          serverMessage ?? 'Some details are not valid. Please check.',
           statusCode: status,
-          errorCode: errorCode,
-          fieldErrors: _readFieldErrors(body),
+          code: code,
         ),
       401 => UnauthorizedException(
           serverMessage ?? 'Your session has expired. Please sign in again.',
-          errorCode: errorCode,
+          code: code,
         ),
       403 => ForbiddenException(
           serverMessage ?? 'You do not have access to this.',
-          errorCode: errorCode,
+          code: code,
         ),
       404 => NotFoundException(
-          serverMessage ?? 'We could not find what you were looking for.',
-          errorCode: errorCode,
+          serverMessage ?? 'This is no longer available.',
+          code: code,
         ),
       409 => ConflictException(
-          serverMessage ?? 'This conflicts with an existing booking.',
-          errorCode: errorCode,
+          serverMessage ?? 'This is no longer available.',
+          code: code,
         ),
       429 => RateLimitedException(
-          serverMessage ?? 'Too many attempts. Please wait a moment and try again.',
-          errorCode: errorCode,
+          serverMessage ?? 'Too many attempts. Please wait and try again.',
+          code: code,
         ),
       >= 500 => ServerException(
-          'Something went wrong on our side. Please try again shortly.',
+          serverMessage ?? 'Something went wrong on our side. Please try again.',
           statusCode: status,
-          errorCode: errorCode,
+          code: code,
         ),
       _ => UnknownApiException(
           serverMessage ?? 'Unexpected error ($status).',
           statusCode: status,
-          errorCode: errorCode,
+          code: code,
         ),
     };
   }
 
-  static String? _readString(Object? body, String key) {
-    if (body is Map && body[key] is String) return body[key] as String;
-    return null;
-  }
-
-  static Map<String, String> _readFieldErrors(Object? body) {
-    if (body is! Map) return const {};
-    final errors = body['errors'];
-    if (errors is! Map) return const {};
-    return {
-      for (final entry in errors.entries)
-        if (entry.value is String) entry.key.toString(): entry.value as String,
-    };
+  /// Reads `{ ok:false, error:{ code, message } }`.
+  static (String?, String?) readError(Object? body) {
+    if (body is Map && body['error'] is Map) {
+      final error = body['error'] as Map;
+      final code = error['code'];
+      final message = error['message'];
+      return (
+        code is String ? code : null,
+        message is String && message.isNotEmpty ? message : null,
+      );
+    }
+    return (null, null);
   }
 }
 
@@ -128,46 +119,39 @@ class CancelledException extends ApiException {
 }
 
 class ValidationException extends ApiException {
-  const ValidationException(
-    super.message, {
-    super.statusCode = 400,
-    super.errorCode,
-    this.fieldErrors = const {},
-  });
-
-  /// Field name → error text, when the backend returns per-field errors.
-  final Map<String, String> fieldErrors;
+  const ValidationException(super.message, {super.statusCode = 422, super.code});
 }
 
 class UnauthorizedException extends ApiException {
-  const UnauthorizedException(super.message, {super.errorCode})
+  const UnauthorizedException(super.message, {super.code})
       : super(statusCode: 401);
 }
 
 class ForbiddenException extends ApiException {
-  const ForbiddenException(super.message, {super.errorCode})
+  const ForbiddenException(super.message, {super.code})
       : super(statusCode: 403);
 }
 
 class NotFoundException extends ApiException {
-  const NotFoundException(super.message, {super.errorCode})
+  const NotFoundException(super.message, {super.code})
       : super(statusCode: 404);
 }
 
+/// 409: `already_taken`, `slot_clash` or `too_late`. Refresh the list.
 class ConflictException extends ApiException {
-  const ConflictException(super.message, {super.errorCode})
+  const ConflictException(super.message, {super.code})
       : super(statusCode: 409);
 }
 
 class RateLimitedException extends ApiException {
-  const RateLimitedException(super.message, {super.errorCode})
+  const RateLimitedException(super.message, {super.code})
       : super(statusCode: 429);
 }
 
 class ServerException extends ApiException {
-  const ServerException(super.message, {super.statusCode, super.errorCode});
+  const ServerException(super.message, {super.statusCode, super.code});
 }
 
 class UnknownApiException extends ApiException {
-  const UnknownApiException(super.message, {super.statusCode, super.errorCode});
+  const UnknownApiException(super.message, {super.statusCode, super.code});
 }

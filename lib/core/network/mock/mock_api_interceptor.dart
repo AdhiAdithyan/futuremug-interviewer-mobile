@@ -1,20 +1,35 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 
-/// Answers API calls from in-app fixtures when the app runs with
-/// `APP_ENV=mock` (the default). Responses follow the OpenAPI spec's envelope:
-/// `{status, statusCode, message, data}`.
+/// In-app fake of Panel App API v1, used when `APP_ENV=mock` (the default).
+/// Keeps state in memory until the app restarts.
 ///
-/// Test accounts:
-/// * any username + any password → signed in, profile complete
-/// * username `newuser`          → signed in, profile NOT complete
-/// * password `wrong`            → 401 invalid credentials
-/// * OTP `000000`                → invalid code; any other 6 digits pass
+/// Try-outs:
+/// * password `wrong` → 401 invalid_credentials
+/// * accepting request #42 → 409 already_taken
+/// * slot marked unavailable → greyed out with a clash message
 class MockApiInterceptor extends Interceptor {
-  MockApiInterceptor({this.latency = const Duration(milliseconds: 600)});
+  MockApiInterceptor({this.latency = const Duration(milliseconds: 500)}) {
+    _seed();
+  }
 
   final Duration latency;
+
+  int _tokenCounter = 0;
+  bool _pushEnabled = true;
+  final List<Map<String, dynamic>> _requests = [];
+  final List<Map<String, dynamic>> _interviews = [];
+  final List<Map<String, dynamic>> _notifications = [];
+
+  static const _panel = {
+    'interviewer_id': 11,
+    'name': 'Anil Kumar',
+    'nickname': 'Anil',
+    'email': 'panel@example.com',
+    'whatsapp': '9876543210',
+    'verified': true,
+  };
+
+  // ---------------------------------------------------------------- routing
 
   @override
   Future<void> onRequest(
@@ -23,352 +38,496 @@ class MockApiInterceptor extends Interceptor {
   ) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
 
+    final path = options.path.replaceAll(RegExp(r'/+$'), '');
     final method = options.method.toUpperCase();
-    final path = _normalisePath(options.path);
-    // File downloads answer with bytes instead of the JSON envelope.
-    if (method == 'GET' &&
-        path.startsWith('/evaluator/profile/documents/') &&
-        path.endsWith('/download')) {
-      final bytes = utf8.encode(_samplePdf);
+    final body = options.data is Map ? options.data as Map : const {};
+    final query = options.queryParameters;
+
+    try {
+      final result = _route(method, path, body, query, options);
       handler.resolve(
         Response<dynamic>(
           requestOptions: options,
           statusCode: 200,
-          data: ResponseBody.fromBytes(
-            bytes,
-            200,
-            headers: {
-              Headers.contentTypeHeader: ['application/pdf'],
-              Headers.contentLengthHeader: ['${bytes.length}'],
-            },
-          ),
+          data: {'ok': true, 'data': result},
         ),
       );
-      return;
-    }
-
-    final body = _readBody(options.data);
-
-    final result = _route(method, path, body);
-    if (result.statusCode >= 400) {
+    } on _MockError catch (e) {
       handler.reject(
         DioException(
           requestOptions: options,
           type: DioExceptionType.badResponse,
           response: Response<dynamic>(
             requestOptions: options,
-            statusCode: result.statusCode,
-            data: result.body,
+            statusCode: e.status,
+            data: {
+              'ok': false,
+              'error': {'code': e.code, 'message': e.message},
+            },
           ),
         ),
         true,
       );
-      return;
     }
-    handler.resolve(
-      Response<dynamic>(
-        requestOptions: options,
-        statusCode: result.statusCode,
-        data: result.body,
-      ),
-    );
   }
 
-  static Map<String, dynamic> _readBody(Object? data) {
-    if (data is Map<String, dynamic>) return data;
-    if (data is FormData) {
+  Map<String, dynamic> _route(
+    String method,
+    String path,
+    Map<dynamic, dynamic> body,
+    Map<String, dynamic> query,
+    RequestOptions options,
+  ) {
+    if (method == 'GET' && path == '/app-version') {
       return {
-        for (final field in data.fields) field.key: field.value,
-        for (final file in data.files) file.key: file.value.filename,
-        if (data.files.isNotEmpty) '_fileSize': data.files.first.value.length,
+        'min_version': '1.0.0',
+        'latest_version': '1.0.0',
+        'force_update': false,
+        'update_available': false,
+        'store_url': null,
       };
     }
-    return const <String, dynamic>{};
-  }
+    if (method == 'POST' && path == '/auth/login') return _login(body);
+    if (method == 'POST' && path == '/auth/refresh') return _tokens();
 
-  static String _normalisePath(String path) {
-    final uri = Uri.parse(path);
-    // Absolute URLs (shouldn't happen, but be safe): keep the part after /v1.
-    final p = uri.path;
-    final index = p.indexOf('/api/v1');
-    return index >= 0 ? p.substring(index + '/api/v1'.length) : p;
-  }
+    _requireToken(options);
 
-  _MockResult _route(String method, String path, Map<String, dynamic> body) {
-    switch ((method, path)) {
-      case ('POST', '/auth/otp/send'): {
-          final phone = '${body['phoneNumber'] ?? ''}';
-          if (phone.length < 6) {
-            return _error(400, 'Enter a valid mobile number.', 'INVALID_PHONE');
-          }
-          return _ok({
-            'otpSessionId': 'otp_sess_mock_001',
-            'expiresInSeconds': 60,
-            'resendAvailableAfterSeconds': 30,
-            'maskedDestination':
-                '${body['countryCode'] ?? ''} ******${phone.substring(phone.length - 4)}',
-          });
+    if (method == 'POST' && path == '/auth/logout') {
+      return {'logged_out': true};
+    }
+    if (method == 'GET' && path == '/me') {
+      return {
+        'panel': _panel,
+        'open_requests': _requests.length,
+        'unread_notifications':
+            _notifications.where((n) => n['read'] != true).length,
+        'push_enabled': _pushEnabled,
+      };
+    }
+    if (path == '/devices/push-token') {
+      _pushEnabled = method == 'POST';
+      return {'push_enabled': _pushEnabled};
+    }
+    if (method == 'GET' && path == '/requests') {
+      return {
+        'requests': [
+          for (final r in _requests) _listShape(r),
+        ],
+      };
+    }
+
+    final requestMatch = RegExp(r'^/requests/(\d+)(/accept|/decline)?$')
+        .firstMatch(path);
+    if (requestMatch != null) {
+      final id = int.parse(requestMatch.group(1)!);
+      final action = requestMatch.group(2);
+      if (action == null && method == 'GET') return {'request': _findRequest(id)};
+      if (action == '/accept' && method == 'POST') return _accept(id, body);
+      if (action == '/decline' && method == 'POST') {
+        _findRequest(id);
+        _requests.removeWhere((r) => r['request_id'] == id);
+        return {'declined': true};
       }
+    }
 
-      case ('POST', '/auth/otp/verify'):
-        if (body['otpCode'] == '000000') {
-          return _error(400, 'That code is not correct.', 'INVALID_OTP');
+    if (method == 'GET' && path == '/interviews') return _interviewList(query);
+
+    final interviewMatch =
+        RegExp(r'^/interviews/(\d+)(/confirm)?$').firstMatch(path);
+    if (interviewMatch != null) {
+      final id = int.parse(interviewMatch.group(1)!);
+      final interview = _findInterview(id);
+      if (interviewMatch.group(2) == null && method == 'GET') {
+        return {'interview': interview};
+      }
+      if (method == 'POST') {
+        final response = body['response'];
+        if (response != 'confirmed' && response != 'unavailable') {
+          throw const _MockError(422, 'validation', 'Choose an answer.');
         }
-        return _ok({'verificationToken': 'otp_verified_mock_token'});
-
-      case ('POST', '/auth/register'): {
-          final username = '${body['username'] ?? ''}';
-          if (username == 'taken') {
-            return _error(409, 'That username is already taken.', 'USERNAME_TAKEN');
-          }
-          return _ok(_authData(username: username, onboardingComplete: false));
-      }
-
-      case ('POST', '/auth/login'): {
-          if (body['password'] == 'wrong') {
-            return _error(
-              401,
-              'Incorrect username or password.',
-              'INVALID_CREDENTIALS',
-            );
-          }
-          final username = '${body['username'] ?? 'alex.morgan'}';
-          return _ok(
-            _authData(
-              username: username,
-              onboardingComplete: username != 'newuser',
-            ),
+        if (interview['can_confirm'] != true) {
+          throw const _MockError(
+            409,
+            'too_late',
+            'This interview has already started.',
           );
-      }
-
-      case ('POST', '/auth/password/forgot'):
-        return _ok({
-          'recoverySessionId': 'rec_sess_mock_001',
-          'maskedPhone': '+91 ******3210',
-          'maskedEmail': 'a***n@futuremug.com',
-        });
-
-      case ('POST', '/auth/password/reset'):
-        if (body['verificationCode'] == '000000') {
-          return _error(400, 'That code is not correct.', 'INVALID_OTP');
         }
-        return _ok({'reset': true});
-
-      // ---- Onboarding (profile setup) -------------------------------------
-      case ('POST', '/onboarding/step-1/personal-info'):
-        _profile['personal'] = Map<String, dynamic>.of(body);
-        return _ok({
-          'onboardingId': 'ONB-MOCK-0001',
-          'currentStep': 1,
-          'nextStep': 2,
-          'completedPercentage': 25,
-        });
-
-      case ('POST', '/onboarding/step-2/professional-skills'):
-        _profile['professional'] = {
-          for (final key in const [
-            'highestQualification',
-            'yearsOfTotalExperience',
-            'currentCompany',
-            'currentDesignation',
-            'linkedInUrl',
-          ])
-            if (body.containsKey(key)) key: body[key],
+        interview['confirmation'] = response;
+        return {
+          'confirmation': response,
+          'message': response == 'confirmed'
+              ? 'Thanks, your attendance is confirmed.'
+              : 'Thanks for letting us know. The coordinator will arrange another panel.',
         };
-        _profile['skills'] = body['skills'] ?? const <Object>[];
-        return _ok({
-          'onboardingId': body['onboardingId'],
-          'currentStep': 2,
-          'nextStep': 3,
-          'completedPercentage': 50,
-        });
-
-      case ('POST', '/onboarding/step-3/documents'):
-      case ('POST', '/evaluator/profile/documents'): {
-          final document = {
-            'documentId': 'DOC-MOCK-${++_documentCounter}',
-            'documentName': body['file'] ?? 'document.pdf',
-            'documentType': body['documentType'] ?? 'CERTIFICATION',
-            'fileSizeBytes': body['_fileSize'] ?? 0,
-          };
-          _documents.add(document);
-          return _ok({...document, 'currentStep': 3, 'completedPercentage': 75});
-      }
-
-      case ('POST', '/onboarding/step-4/finalize'): {
-          final personal = _profile['personal'];
-          final fullName = personal is Map ? '${personal['fullName'] ?? ''}' : '';
-          return _ok({
-            'status': 'ACTIVE',
-            'user': {
-              'interviewerId': 'EV-MOCK-0001',
-              'fullName': fullName,
-              'isOnboardingComplete': true,
-            },
-          });
-      }
-
-      // ---- Profile (API gap G2) --------------------------------------------
-      case ('GET', '/evaluator/profile'):
-        return _ok(_currentProfile());
-
-      case ('PUT', '/evaluator/profile'):
-        for (final key in const ['personal', 'professional', 'skills']) {
-          if (body.containsKey(key)) _profile[key] = body[key];
-        }
-        return _ok(_currentProfile());
-
-      // ---- Dashboard -------------------------------------------------------
-      case ('GET', '/dashboard/summary'): {
-          final personal = _profile['personal'];
-          final name = personal is Map && personal['fullName'] is String
-              ? personal['fullName'] as String
-              : 'Alex Morgan';
-          return _ok({
-            'profileSummary': {
-              'interviewerId': 'EV-MOCK-0001',
-              'fullName': name,
-              'tier': 'Tier-1 Senior Evaluator',
-              'rating': 4.9,
-              'totalCompletedInterviews': 42,
-              'availabilityStatus': 'AVAILABLE_NOW',
-            },
-            'statisticsCards': {
-              'completedInterviews': 42,
-              'pendingInterviews': 3,
-              'todayInterviews': 1,
-              'totalEarningsAccrued': 124500,
-              'currency': 'INR',
-            },
-            'upcomingNextInterview': {
-              'interviewId': 'INT-9821',
-              'candidateName': 'David Chen',
-              'targetRole': 'Senior Flutter Engineer',
-              'clientCompany': 'Apex Enterprise Labs',
-              'timeFormatted': 'Today • 4:00 PM – 5:00 PM (IST)',
-              'timeRemainingMinutes': 45,
-              'meetingPlatform': 'GOOGLE_MEET',
-              'meetingJoinUrl': 'https://meet.google.com/',
-              'status': 'CONFIRMED_LOCKED',
-            },
-            'monthlyInterviewChart': [
-              {'month': 'Sep', 'interviews': 8, 'earnings': 24000},
-              {'month': 'Oct', 'interviews': 12, 'earnings': 36000},
-              {'month': 'Nov', 'interviews': 10, 'earnings': 30000},
-            ],
-          });
       }
     }
-    if (method == 'DELETE' && path.startsWith('/evaluator/profile/documents/')) {
-      final id = path.substring('/evaluator/profile/documents/'.length);
-      _documents.removeWhere((d) => d['documentId'] == id);
-      return _ok({'deleted': id});
+
+    if (method == 'GET' && path == '/notifications') {
+      final limit = int.tryParse('${query['limit'] ?? 20}') ?? 20;
+      final before = int.tryParse('${query['before_id'] ?? ''}');
+      final items = _notifications
+          .where((n) => before == null || (n['id'] as int) < before)
+          .toList();
+      final page = items.take(limit).toList();
+      return {
+        'notifications': page,
+        'has_more': items.length > page.length,
+        'unread': _notifications.where((n) => n['read'] != true).length,
+      };
     }
-    return _error(404, 'Mock: no fixture for $method $path', 'MOCK_NOT_FOUND');
+    if (method == 'POST' && path == '/notifications/read') {
+      final all = body['all'] == true;
+      final ids = (body['ids'] as List?)?.cast<int>() ?? const <int>[];
+      for (final n in _notifications) {
+        if (all || ids.contains(n['id'])) n['read'] = true;
+      }
+      return {
+        'unread': _notifications.where((n) => n['read'] != true).length,
+      };
+    }
+
+    throw const _MockError(404, 'not_found', 'Not found.');
   }
 
-  /// A one-page PDF served for any document download in mock mode.
-  static const String _samplePdf = '''
-%PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
-4 0 obj << /Length 62 >> stream
-BT /F1 20 Tf 72 760 Td (Futuremug mock document) Tj ET
-endstream endobj
-5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-trailer << /Root 1 0 R >>
-%%EOF
-''';
+  // --------------------------------------------------------------- handlers
 
-  // In-memory "server" state, so edits survive for the app session.
-  final Map<String, Object?> _profile = {
-    'personal': {
-      'fullName': 'Alex Morgan',
-      'email': 'alex.morgan@futuremug.com',
-      'phone': '+919876543210',
-      'timezone': 'Asia/Kolkata',
-      'city': 'Bengaluru',
-      'country': 'India',
-    },
-    'professional': {
-      'highestQualification': 'B.Tech, Computer Science',
-      'yearsOfTotalExperience': 9,
-      'currentCompany': 'Apex Enterprise Labs',
-      'currentDesignation': 'Staff Engineer',
-    },
-    'skills': [
-      {
-        'skillId': 'SKL-1',
-        'name': 'Flutter & Dart',
-        'domain': 'Mobile',
-        'yearsExperience': 6,
-        'proficiencyLevel': 'EXPERT',
-      },
-      {
-        'skillId': 'SKL-2',
-        'name': 'System Design',
-        'domain': 'Architecture',
-        'yearsExperience': 5,
-        'proficiencyLevel': 'ADVANCED',
-      },
-    ],
-  };
-  final List<Map<String, Object?>> _documents = [
-    {
-      'documentId': 'DOC-MOCK-0',
-      'documentName': 'Alex_Morgan_CV.pdf',
-      'documentType': 'RESUME_CV',
-      'fileSizeBytes': 482113,
-    },
-  ];
-  int _documentCounter = 0;
+  Map<String, dynamic> _login(Map<dynamic, dynamic> body) {
+    final email = '${body['email'] ?? ''}'.trim();
+    final password = '${body['password'] ?? ''}';
+    if (email.isEmpty || password.isEmpty || body['device_id'] == null) {
+      throw const _MockError(422, 'validation', 'Enter your email and password.');
+    }
+    if (password == 'wrong') {
+      throw const _MockError(
+        401,
+        'invalid_credentials',
+        'Incorrect email or password.',
+      );
+    }
+    return {..._tokens(), 'panel': {..._panel, 'email': email}};
+  }
 
-  Map<String, dynamic> _currentProfile() => {
-        'personal': _profile['personal'],
-        'professional': _profile['professional'],
-        'skills': _profile['skills'],
-        'documents': _documents,
+  Map<String, dynamic> _tokens() {
+    _tokenCounter++;
+    final now = DateTime.now();
+    return {
+      'token_type': 'Bearer',
+      'access_token': 'fmpa_mock_$_tokenCounter',
+      'access_expires_at': _iso(now.add(const Duration(hours: 24))),
+      'refresh_token': 'fmpr_mock_$_tokenCounter',
+      'refresh_expires_at': _iso(now.add(const Duration(days: 90))),
+    };
+  }
+
+  void _requireToken(RequestOptions options) {
+    final auth = options.headers['Authorization'];
+    if (auth is! String || !auth.startsWith('Bearer ')) {
+      throw const _MockError(401, 'unauthorized', 'Please sign in again.');
+    }
+  }
+
+  Map<String, dynamic> _accept(int id, Map<dynamic, dynamic> body) {
+    final request = _findRequest(id);
+    if (id == 42) {
+      _requests.removeWhere((r) => r['request_id'] == id);
+      throw const _MockError(
+        409,
+        'already_taken',
+        'Sorry, this interview has already been taken.',
+      );
+    }
+    final slotStart = body['slot_start'];
+    final slots = (request['slots'] as List).cast<Map<String, dynamic>>();
+    final slot = slots.where((s) => s['start'] == slotStart).firstOrNull;
+    if (slot == null) {
+      throw const _MockError(422, 'invalid_slot', 'Please pick one of the listed times.');
+    }
+    if (slot['available'] != true) {
+      throw _MockError(409, 'slot_clash', '${slot['clash'] ?? 'This time clashes with another interview.'}');
+    }
+    _requests.removeWhere((r) => r['request_id'] == id);
+    final interview = _interview(
+      id: request['interview_id'] as int,
+      job: request['job_title'] as String,
+      candidate: request['candidate_name'] as String,
+      start: DateTime.parse(slot['start'] as String),
+      minutes: request['duration_minutes'] as int,
+      amount: request['panel_amount'] as int,
+    );
+    _interviews.insert(0, interview);
+    return {
+      'message': 'Interview booked. The joining link has been emailed to you.',
+      'interview': interview,
+    };
+  }
+
+  Map<String, dynamic> _interviewList(Map<String, dynamic> query) {
+    final filter = '${query['filter'] ?? 'upcoming'}';
+    final page = int.tryParse('${query['page'] ?? 1}') ?? 1;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    bool matches(Map<String, dynamic> i) {
+      final start = DateTime.parse(i['start'] as String).toLocal();
+      return switch (filter) {
+        'completed' => i['status'] == 'C',
+        'today' => !start.isBefore(today) &&
+            start.isBefore(today.add(const Duration(days: 1))),
+        _ => i['status'] != 'C' &&
+            start.isAfter(now.subtract(const Duration(hours: 2))),
+      };
+    }
+
+    final all = _interviews.where(matches).toList()
+      ..sort((a, b) => filter == 'completed'
+          ? (b['start'] as String).compareTo(a['start'] as String)
+          : (a['start'] as String).compareTo(b['start'] as String));
+    const perPage = 20;
+    final items = all.skip((page - 1) * perPage).take(perPage).map((i) {
+      final copy = Map<String, dynamic>.from(i);
+      for (final k in const [
+        'comments_to_interviewer',
+        'interviewer_instructions',
+        'briefing_video_url',
+        'reference_url',
+      ]) {
+        copy.remove(k);
+      }
+      return copy;
+    }).toList();
+    return {
+      'interviews': items,
+      'has_more': all.length > page * perPage,
+      'filter': filter,
+      'page': page,
+    };
+  }
+
+  Map<String, dynamic> _findRequest(int id) {
+    final r = _requests.where((r) => r['request_id'] == id).firstOrNull;
+    if (r == null) {
+      throw const _MockError(
+        409,
+        'already_taken',
+        'Sorry, this interview has already been taken.',
+      );
+    }
+    return r;
+  }
+
+  Map<String, dynamic> _findInterview(int id) {
+    final i = _interviews.where((i) => i['interview_id'] == id).firstOrNull;
+    if (i == null) {
+      throw const _MockError(404, 'not_found', 'This interview is not available.');
+    }
+    return i;
+  }
+
+  Map<String, dynamic> _listShape(Map<String, dynamic> r) => {
+        for (final e in r.entries)
+          if (!const {
+            'comments_to_interviewer',
+            'interviewer_instructions',
+            'briefing_video_url',
+            'reference_url',
+            'declined',
+          }.contains(e.key))
+            e.key: e.key == 'slots'
+                ? [
+                    for (final s in (e.value as List).cast<Map<String, dynamic>>())
+                      {'start': s['start'], 'end': s['end']},
+                  ]
+                : e.value,
       };
 
-  static Map<String, dynamic> _authData({
-    required String username,
-    required bool onboardingComplete,
+  // ------------------------------------------------------------------ seed
+
+  void _seed() {
+    final now = DateTime.now();
+    DateTime at(int days, int hour, [int minute = 0]) {
+      final d = now.add(Duration(days: days));
+      return DateTime(d.year, d.month, d.day, hour, minute);
+    }
+
+    _requests.addAll([
+      _request(41, 101, 'Java Developer', 'Ravi Kumar', 'open', 'primary',
+          '3-6 years', 750, 60, [
+        _slot(at(1, 15), 60, available: false,
+            clash: 'You have an interview at 03:00 PM - 04:00 PM'),
+        _slot(at(1, 17), 60),
+        _slot(at(2, 11), 60),
+      ], received: now.subtract(const Duration(minutes: 5))),
+      _request(42, 102, 'Flutter Developer', 'Meera Nair', 'open', 'secondary',
+          '2-4 years', 600, 45, [
+        _slot(at(1, 10), 45),
+        _slot(at(1, 12, 30), 45),
+      ], received: now.subtract(const Duration(hours: 1))),
+      _request(43, 103, 'Data Analyst', 'Suresh Babu', 'reschedule', 'primary',
+          '5-8 years', 900, 60, [
+        _slot(at(3, 16), 60),
+      ], received: now.subtract(const Duration(hours: 3))),
+    ]);
+
+    _interviews.addAll([
+      _interview(id: 90, job: 'Android Developer', candidate: 'Rahul Menon',
+          start: now.add(const Duration(minutes: 25)), minutes: 60, amount: 750,
+          canConfirm: true),
+      _interview(id: 91, job: 'React Developer', candidate: 'Divya S',
+          start: at(2, 14), minutes: 60, amount: 650,
+          confirmation: 'confirmed'),
+      _interview(id: 80, job: 'QA Engineer', candidate: 'Kiran Raj',
+          start: at(-3, 11), minutes: 45, amount: 500, status: 'C',
+          canConfirm: false),
+      _interview(id: 81, job: 'Python Developer', candidate: 'Asha Thomas',
+          start: at(-6, 15), minutes: 60, amount: 750, status: 'C',
+          canConfirm: false),
+    ]);
+
+    _notifications.addAll([
+      _notification(320, 'new_request', 'New interview request',
+          'Java Developer · ${_short(at(1, 15))} (+2 more).',
+          now.subtract(const Duration(minutes: 5)), requestId: 41, interviewId: 101),
+      _notification(319, 'confirm_attendance', 'Confirm your interview',
+          'Android Developer starts in 30 minutes. Tap to confirm.',
+          now.subtract(const Duration(minutes: 5)), interviewId: 90),
+      _notification(318, 'request_updated', 'New time offered',
+          'Data Analyst · ${_short(at(3, 16))}.',
+          now.subtract(const Duration(hours: 3)), requestId: 43, interviewId: 103,
+          read: true),
+    ]);
+  }
+
+  Map<String, dynamic> _request(
+    int id,
+    int interviewId,
+    String job,
+    String candidate,
+    String type,
+    String tier,
+    String experience,
+    int amount,
+    int minutes,
+    List<Map<String, dynamic>> slots, {
+    required DateTime received,
   }) =>
       {
-        'accessToken': 'mock_access_${DateTime.now().millisecondsSinceEpoch}',
-        'refreshToken': 'mock_refresh_token',
-        'tokenType': 'Bearer',
-        'expiresIn': 3600,
-        'user': {
-          'interviewerId': 'EV-MOCK-0001',
-          'fullName': onboardingComplete ? 'Alex Morgan' : '',
-          'username': username,
-          'email': 'alex.morgan@futuremug.com',
-          'tierLevel': 'TIER_1_EVALUATOR',
-          'isOnboardingComplete': onboardingComplete,
-        },
+        'request_id': id,
+        'request_type': type,
+        'tier': tier,
+        'received_at': _iso(received),
+        'interview_id': interviewId,
+        'job_title': job,
+        'candidate_name': candidate,
+        'interview_level': 1,
+        'total_levels': 2,
+        'experience': experience,
+        'panel_amount': amount,
+        'duration_minutes': minutes,
+        'jd_url': 'https://newdev.futuremug.com/job/sample',
+        'slots': slots,
+        'comments_to_interviewer': 'Focus on fundamentals and problem solving.',
+        'interviewer_instructions': 'Ask 2 coding questions.',
+        'briefing_video_url': null,
+        'reference_url': null,
+        'declined': false,
       };
 
-  static _MockResult _ok(Map<String, dynamic> data) => _MockResult(200, {
-        'status': 'SUCCESS',
-        'statusCode': 200,
-        'message': 'OK',
-        'data': data,
-      });
+  Map<String, dynamic> _slot(
+    DateTime start,
+    int minutes, {
+    bool available = true,
+    String? clash,
+  }) =>
+      {
+        'start': _iso(start),
+        'end': _iso(start.add(Duration(minutes: minutes))),
+        'available': available,
+        'clash': clash,
+      };
 
-  static _MockResult _error(int status, String message, String errorCode) =>
-      _MockResult(status, {
-        'status': 'ERROR',
-        'statusCode': status,
-        'message': message,
-        'errorCode': errorCode,
-      });
+  Map<String, dynamic> _interview({
+    required int id,
+    required String job,
+    required String candidate,
+    required DateTime start,
+    required int minutes,
+    required int amount,
+    String status = 'S',
+    String? confirmation,
+    bool canConfirm = true,
+  }) =>
+      {
+        'interview_id': id,
+        'status': status,
+        'status_label': switch (status) {
+          'C' => 'Completed',
+          'CA' => 'Cancelled',
+          'RS1' || 'RS2' => 'Rescheduled',
+          _ => 'Scheduled',
+        },
+        'job_title': job,
+        'candidate_name': candidate,
+        'interview_level': 1,
+        'start': _iso(start),
+        'end': _iso(start.add(Duration(minutes: minutes))),
+        'panel_amount': amount,
+        'join_url': status == 'S'
+            ? 'https://newdev.futuremug.com/interview_futuremug/sample'
+            : null,
+        'jd_url': 'https://newdev.futuremug.com/job/sample',
+        'confirmation': confirmation,
+        'can_confirm': canConfirm,
+        'comments_to_interviewer': 'Focus on architecture.',
+        'interviewer_instructions': 'Ask 2 coding questions.',
+        'briefing_video_url': null,
+        'reference_url': null,
+      };
+
+  Map<String, dynamic> _notification(
+    int id,
+    String type,
+    String title,
+    String body,
+    DateTime created, {
+    int? requestId,
+    int? interviewId,
+    bool read = false,
+  }) =>
+      {
+        'id': id,
+        'type': type,
+        'title': title,
+        'body': body,
+        'data': {
+          'type': type,
+          if (requestId != null) 'request_id': requestId,
+          if (interviewId != null) 'interview_id': interviewId,
+          'notification_id': id,
+        },
+        'interview_id': interviewId,
+        'request_id': requestId,
+        'created_at': _iso(created),
+        'read': read,
+      };
+
+  /// ISO 8601 in India time, as the API sends.
+  static String _iso(DateTime local) {
+    final ist = local.toUtc().add(const Duration(hours: 5, minutes: 30));
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${ist.year}-${two(ist.month)}-${two(ist.day)}'
+        'T${two(ist.hour)}:${two(ist.minute)}:${two(ist.second)}+05:30';
+  }
+
+  static String _short(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final m = d.minute.toString().padLeft(2, '0');
+    return '${d.day}/${d.month}, $h:$m ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
 }
 
-class _MockResult {
-  const _MockResult(this.statusCode, this.body);
+class _MockError implements Exception {
+  const _MockError(this.status, this.code, this.message);
 
-  final int statusCode;
-  final Map<String, dynamic> body;
+  final int status;
+  final String code;
+  final String message;
 }

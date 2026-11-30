@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Tokens and the cached signed-in user, kept in the platform keychain /
-/// keystore. Nothing secret goes to SharedPreferences or SQLite.
+/// Tokens, the install id and the cached panel, kept in Keychain / Keystore.
 class SecureStorageService {
   SecureStorageService(this._storage);
 
@@ -12,24 +11,25 @@ class SecureStorageService {
 
   static const _accessTokenKey = 'fm_access_token';
   static const _refreshTokenKey = 'fm_refresh_token';
-  static const _userKey = 'fm_user_json';
+  static const _panelKey = 'fm_panel_json';
+  static const _deviceIdKey = 'fm_device_id';
 
   Future<String?> readAccessToken() => _storage.read(key: _accessTokenKey);
 
   Future<String?> readRefreshToken() => _storage.read(key: _refreshTokenKey);
 
+  /// Each refresh returns a new pair and kills the old refresh token, so
+  /// always store both.
   Future<void> saveTokens({
     required String accessToken,
-    String? refreshToken,
+    required String refreshToken,
   }) async {
     await _storage.write(key: _accessTokenKey, value: accessToken);
-    if (refreshToken != null) {
-      await _storage.write(key: _refreshTokenKey, value: refreshToken);
-    }
+    await _storage.write(key: _refreshTokenKey, value: refreshToken);
   }
 
-  Future<Map<String, dynamic>?> readUserJson() async {
-    final raw = await _storage.read(key: _userKey);
+  Future<Map<String, dynamic>?> readPanelJson() async {
+    final raw = await _storage.read(key: _panelKey);
     if (raw == null) return null;
     try {
       final decoded = jsonDecode(raw);
@@ -39,14 +39,19 @@ class SecureStorageService {
     }
   }
 
-  Future<void> saveUserJson(Map<String, dynamic> json) =>
-      _storage.write(key: _userKey, value: jsonEncode(json));
+  Future<void> savePanelJson(Map<String, dynamic> json) =>
+      _storage.write(key: _panelKey, value: jsonEncode(json));
 
-  /// Signs the device out. Local drafts in SQLite are intentionally kept.
+  Future<String?> readDeviceId() => _storage.read(key: _deviceIdKey);
+
+  Future<void> saveDeviceId(String id) =>
+      _storage.write(key: _deviceIdKey, value: id);
+
+  /// Signs the device out. The install id is kept.
   Future<void> clearSession() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
-    await _storage.delete(key: _userKey);
+    await _storage.delete(key: _panelKey);
   }
 }
 

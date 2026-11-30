@@ -1,32 +1,17 @@
-/// Every route path in one place. Use these constants, never string literals.
+/// Every route path in one place. Use these, never string literals.
 abstract final class AppRoutes {
   static const String splash = '/splash';
-
-  // Sign-up & sign-in (public)
   static const String login = '/login';
-  static const String forgotPassword = '/forgot-password';
-  static const String signUpPhone = '/sign-up/phone';
-  static const String signUpOtp = '/sign-up/otp';
-  static const String signUpCredentials = '/sign-up/credentials';
-
-  // Signed in, profile not complete yet
-  static const String profileSetup = '/profile-setup';
+  static const String forceUpdate = '/update';
 
   // Main tabs
   static const String dashboard = '/dashboard';
+  static const String requests = '/requests';
   static const String interviews = '/interviews';
-  static const String availability = '/availability';
-  static const String earnings = '/earnings';
+  static const String notifications = '/notifications';
   static const String profile = '/profile';
-  static const String profilePersonal = '/profile/personal';
-  static const String profileProfessional = '/profile/professional';
-  static const String profileSkills = '/profile/skills';
+  static const String settings = '/profile/settings';
 
-  static const Set<String> public = {
-    login,
-    forgotPassword,
-    signUpPhone,
-    signUpOtp,
-    signUpCredentials,
-  };
+  static String requestDetail(int id) => '$requests/$id';
+  static String interviewDetail(int id) => '$interviews/$id';
 }
