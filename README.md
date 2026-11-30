@@ -12,15 +12,15 @@ Stack: Flutter · Riverpod · go_router · Dio · flutter_secure_storage · Fire
 
 ```bash
 flutter pub get
-flutter run                                   # mock API (default, no backend needed)
-flutter run --dart-define=APP_ENV=staging     # https://newdev.futuremug.com/v1/api/panel
+flutter run                                   # staging (default): https://newdev.futuremug.com/v1/api/panel
+flutter run --dart-define=APP_ENV=mock        # mock API (no backend needed)
 flutter run --dart-define=APP_ENV=prod --dart-define=API_BASE_URL=https://...
 ```
 
 | `APP_ENV` | Backend |
 | --- | --- |
-| `mock` (default) | In-app fake of API v1. A **MOCK** banner shows in the corner. Push is off. |
-| `staging` | `https://newdev.futuremug.com/v1/api/panel` |
+| `mock` | In-app fake of API v1. A **MOCK** banner shows in the corner. Push is off. |
+| `staging` (default) | `https://newdev.futuremug.com/v1/api/panel` |
 | `prod` | Pass `API_BASE_URL` (futuremug hasn't published the production URL yet). |
 
 ### Mock mode try-outs

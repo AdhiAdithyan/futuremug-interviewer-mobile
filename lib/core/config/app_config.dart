@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Which backend the app talks to. Chosen at build time:
 ///
-///   flutter run --dart-define=APP_ENV=staging
+///   flutter run --dart-define=APP_ENV=mock
 ///
-/// `mock` (the default) answers every request from in-app fixtures, so the
-/// app runs without a backend or Firebase files.
+/// `staging` is the default. `mock` answers every request from in-app
+/// fixtures, so the app runs without a backend or Firebase files.
 enum AppEnvironment { mock, staging, prod }
 
 class AppConfig {
@@ -19,11 +19,11 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() {
-    const envName = String.fromEnvironment('APP_ENV', defaultValue: 'mock');
+    const envName = String.fromEnvironment('APP_ENV', defaultValue: 'staging');
     const overrideUrl = String.fromEnvironment('API_BASE_URL');
     final environment = AppEnvironment.values.firstWhere(
       (e) => e.name == envName,
-      orElse: () => AppEnvironment.mock,
+      orElse: () => AppEnvironment.staging,
     );
     return AppConfig(
       environment: environment,

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-/// In-app fake of Panel App API v1, used when `APP_ENV=mock` (the default).
+/// In-app fake of Panel App API v1, used when `APP_ENV=mock`.
 /// Keeps state in memory until the app restarts.
 ///
 /// Try-outs:
