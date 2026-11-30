@@ -67,10 +67,14 @@ class PushService {
     try {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission();
+      // iOS only: let the OS show the banner while the app is open. A local
+      // notification can't do it, because firebase_messaging owns the
+      // notification-center delegate and presents locals with these same
+      // options. Android ignores these and gets a local notification below.
       await messaging.setForegroundNotificationPresentationOptions(
-        alert: false, // We show our own local notification instead.
+        alert: true,
         badge: true,
-        sound: false,
+        sound: true,
       );
 
       await _local.initialize(
@@ -147,7 +151,9 @@ class PushService {
   void _onForeground(RemoteMessage message) {
     final type = NotificationType.parse(message.data['type']);
     final notification = message.notification;
-    if (type != NotificationType.requestClosed && notification != null) {
+    if (Platform.isAndroid &&
+        type != NotificationType.requestClosed &&
+        notification != null) {
       unawaited(
         _local.show(
           message.hashCode,
