@@ -6,6 +6,7 @@ import 'package:futuremug_interviewer/core/theme/app_colors.dart';
 import 'package:futuremug_interviewer/features/authentication/application/auth_controller.dart';
 import 'package:futuremug_interviewer/features/authentication/domain/auth_state.dart';
 import 'package:futuremug_interviewer/shared/validation/validators.dart';
+import 'package:futuremug_interviewer/shared/widgets/brand_logo.dart';
 import 'package:futuremug_interviewer/shared/widgets/primary_button.dart';
 import 'package:futuremug_interviewer/shared/widgets/state_views.dart';
 
@@ -71,32 +72,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             builder: (context, c) => SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: c.maxHeight),
-                child: Column(
+                child: IntrinsicHeight(
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(28, 36, 28, 36),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 60,
-                            height: 60,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset(
-                                'assets/icons/app_icon.png',
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.groups_rounded,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          ),
+                          const BrandLogo(size: 84),
                           const SizedBox(height: 28),
                           const Text(
                             'Welcome back',
@@ -121,11 +106,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ],
                       ),
                     ),
-                    Container(
+                    Expanded(
+                      child: Container(
                       width: double.infinity,
-                      constraints: BoxConstraints(
-                        minHeight: (c.maxHeight - 260).clamp(0, double.infinity).toDouble(),
-                      ),
                       decoration: const BoxDecoration(
                         color: AppColors.background,
                         borderRadius:
@@ -137,14 +120,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         24,
                         24 + MediaQuery.paddingOf(context).bottom,
                       ),
-                      child: Center(
+                      child: Align(
+                        alignment: Alignment.topCenter,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 460),
                           child: _form(theme, reason, isMock),
                         ),
                       ),
                     ),
+                    ),
                   ],
+                ),
                 ),
               ),
             ),
