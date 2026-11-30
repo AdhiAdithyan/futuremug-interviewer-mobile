@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:futuremug_interviewer/core/config/app_config.dart';
@@ -114,18 +116,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               top: Radius.circular(32),
                             ),
                           ),
+                          // Cap the form at 460 wide by widening the side
+                          // padding, not with a ConstrainedBox: IntrinsicHeight
+                          // measures through padding but not through a max
+                          // width, so a ConstrainedBox made it measure the form
+                          // too wide and overflow on wide screens.
                           padding: EdgeInsets.fromLTRB(
-                            24,
+                            math.max(24, (c.maxWidth - 460) / 2),
                             32,
-                            24,
+                            math.max(24, (c.maxWidth - 460) / 2),
                             24 + MediaQuery.paddingOf(context).bottom,
                           ),
                           child: Align(
                             alignment: Alignment.topCenter,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 460),
-                              child: _form(theme, reason, isMock),
-                            ),
+                            child: _form(theme, reason, isMock),
                           ),
                         ),
                       ),

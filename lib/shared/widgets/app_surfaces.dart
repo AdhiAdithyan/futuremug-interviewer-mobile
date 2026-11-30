@@ -96,12 +96,12 @@ class GradientHeader extends StatelessWidget {
       child: Stack(
         children: [
           // Soft decorative circles.
-          Positioned(
+          const Positioned(
             right: -60,
             top: -40,
             child: _Glow(size: 200, opacity: 0.10),
           ),
-          Positioned(
+          const Positioned(
             left: -40,
             bottom: -70,
             child: _Glow(size: 160, opacity: 0.06),
