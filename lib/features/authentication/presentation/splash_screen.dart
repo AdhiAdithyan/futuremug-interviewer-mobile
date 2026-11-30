@@ -6,6 +6,7 @@ import 'package:futuremug_interviewer/core/router/app_router.dart';
 import 'package:futuremug_interviewer/core/theme/app_colors.dart';
 import 'package:futuremug_interviewer/features/app_version/app_version.dart';
 import 'package:futuremug_interviewer/features/authentication/application/auth_controller.dart';
+import 'package:futuremug_interviewer/shared/widgets/brand_logo.dart';
 
 /// Checks the app version (API v1 §06) and reads the stored session, then
 /// lets the router decide: update screen, login or dashboard.
@@ -57,55 +58,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   opacity: ((v - 0.85) / 0.15).clamp(0, 1).toDouble(),
                   child: Transform.scale(scale: v, child: child),
                 ),
-                child: Semantics(
-                  label: 'Futuremug logo',
-                  child: Container(
-                    width: 112,
-                    height: 112,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x40000000),
-                          blurRadius: 40,
-                          offset: Offset(0, 16),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/icons/app_icon.png',
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.groups_rounded,
-                          color: AppColors.primary,
-                          size: 56,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                child: const BrandLogo(size: 168, circle: true),
               ),
               const SizedBox(height: 28),
               const Text(
-                'futuremug',
+                'Interviewer Panel',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 34,
+                  fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
+                  letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
-                'PANEL',
+                'REVIEW · ACCEPT · INTERVIEW',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
-                  fontSize: 13,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 6,
+                  letterSpacing: 3,
                 ),
               ),
               const Spacer(flex: 2),
