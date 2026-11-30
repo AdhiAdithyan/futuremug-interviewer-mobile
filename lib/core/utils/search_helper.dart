@@ -8,8 +8,10 @@ abstract final class SearchHelper {
         .where((w) => w.isNotEmpty)
         .toList();
     if (words.isEmpty) return true;
-    final haystack =
-        fields.whereType<String>().map((f) => f.toLowerCase()).join(' ');
+    final haystack = fields
+        .whereType<String>()
+        .map((f) => f.toLowerCase())
+        .join(' ');
     return words.every(haystack.contains);
   }
 }

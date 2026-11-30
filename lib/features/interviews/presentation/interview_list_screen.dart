@@ -64,9 +64,7 @@ class InterviewListScreen extends ConsumerWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Your schedule, confirmations and history',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
+                                  style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(color: Colors.white70),
                                 ),
                               ],
@@ -94,7 +92,8 @@ class InterviewListScreen extends ConsumerWidget {
                         hint: 'Search job, candidate or ID',
                         initialValue: ref.read(interviewSearchProvider),
                         onChanged: (v) =>
-                            ref.read(interviewSearchProvider.notifier).state = v,
+                            ref.read(interviewSearchProvider.notifier).state =
+                                v,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Container(
@@ -110,8 +109,9 @@ class InterviewListScreen extends ConsumerWidget {
                           splashBorderRadius: BorderRadius.circular(40),
                           indicatorSize: TabBarIndicatorSize.tab,
                           dividerColor: Colors.transparent,
-                          labelPadding:
-                              const EdgeInsets.symmetric(horizontal: 4),
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
                           indicator: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(40),
@@ -215,8 +215,8 @@ class _InterviewTab extends ConsumerWidget {
                   message: search.isNotEmpty
                       ? 'Try another keyword.'
                       : filter == InterviewFilter.completed
-                          ? null
-                          : 'Accept a request to book an interview.',
+                      ? null
+                      : 'Accept a request to book an interview.',
                 ),
               ],
             ),
@@ -241,7 +241,8 @@ class _InterviewTab extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: items.length + (state.hasMore ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
+              separatorBuilder: (_, __) =>
+                  const SizedBox(height: AppSpacing.md),
               itemBuilder: (context, i) {
                 if (i >= items.length) {
                   return const Padding(
@@ -256,7 +257,7 @@ class _InterviewTab extends ConsumerWidget {
                 final interview = items[i];
                 return InterviewCard(
                   interview: interview,
-                  onTap: () => context.go(
+                  onTap: () => context.push(
                     AppRoutes.interviewDetail(interview.interviewId),
                   ),
                 );

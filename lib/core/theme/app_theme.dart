@@ -29,32 +29,51 @@ abstract final class AppTheme {
       splashFactory: InkSparkle.splashFactory,
     );
 
-    TextStyle? t(TextStyle? s, double size, FontWeight w,
-            {double? height, double spacing = 0, Color? color}) =>
-        s?.copyWith(
-          fontSize: size,
-          fontWeight: w,
-          height: height,
-          letterSpacing: spacing,
-          color: color ?? AppColors.textPrimary,
-        );
+    TextStyle? t(
+      TextStyle? s,
+      double size,
+      FontWeight w, {
+      double? height,
+      double spacing = 0,
+      Color? color,
+    }) => s?.copyWith(
+      fontSize: size,
+      fontWeight: w,
+      height: height,
+      letterSpacing: spacing,
+      color: color ?? AppColors.textPrimary,
+    );
 
     final text = base.textTheme;
     final textTheme = text.copyWith(
       displaySmall: t(text.displaySmall, 32, FontWeight.w800, spacing: -0.8),
-      headlineMedium: t(text.headlineMedium, 26, FontWeight.w800, spacing: -0.6),
+      headlineMedium: t(
+        text.headlineMedium,
+        26,
+        FontWeight.w800,
+        spacing: -0.6,
+      ),
       headlineSmall: t(text.headlineSmall, 22, FontWeight.w800, spacing: -0.4),
       titleLarge: t(text.titleLarge, 18, FontWeight.w700, spacing: -0.2),
       titleMedium: t(text.titleMedium, 16, FontWeight.w700, spacing: -0.1),
       titleSmall: t(text.titleSmall, 14, FontWeight.w700),
       bodyLarge: t(text.bodyLarge, 16, FontWeight.w500, height: 1.45),
       bodyMedium: t(text.bodyMedium, 14, FontWeight.w500, height: 1.45),
-      bodySmall: t(text.bodySmall, 12, FontWeight.w500,
-          color: AppColors.textSecondary),
+      bodySmall: t(
+        text.bodySmall,
+        12,
+        FontWeight.w500,
+        color: AppColors.textSecondary,
+      ),
       labelLarge: t(text.labelLarge, 14, FontWeight.w700),
       labelMedium: t(text.labelMedium, 12, FontWeight.w700, spacing: 0.2),
-      labelSmall: t(text.labelSmall, 11, FontWeight.w700, spacing: 0.6,
-          color: AppColors.textSecondary),
+      labelSmall: t(
+        text.labelSmall,
+        11,
+        FontWeight.w700,
+        spacing: 0.6,
+        color: AppColors.textSecondary,
+      ),
     );
 
     final inputBorder = OutlineInputBorder(
@@ -92,8 +111,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
         hintStyle: const TextStyle(color: AppColors.textMuted),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         prefixIconColor: AppColors.textMuted,
@@ -220,8 +241,9 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: textTheme.titleLarge,
-        contentTextStyle:
-            textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard + 4),
         ),
@@ -260,8 +282,9 @@ abstract final class AppTheme {
         iconColor: AppColors.textSecondary,
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
-      progressIndicatorTheme:
-          const ProgressIndicatorThemeData(color: AppColors.primary),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.primary,
+      ),
     );
   }
 }

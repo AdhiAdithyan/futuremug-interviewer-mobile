@@ -20,13 +20,12 @@ class InterviewListState {
     int? page,
     bool? hasMore,
     bool? loadingMore,
-  }) =>
-      InterviewListState(
-        items: items ?? this.items,
-        page: page ?? this.page,
-        hasMore: hasMore ?? this.hasMore,
-        loadingMore: loadingMore ?? this.loadingMore,
-      );
+  }) => InterviewListState(
+    items: items ?? this.items,
+    page: page ?? this.page,
+    hasMore: hasMore ?? this.hasMore,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
 }
 
 /// One paged list per filter (upcoming / today / completed).
@@ -76,15 +75,17 @@ class InterviewsController
   }
 }
 
-final interviewsControllerProvider = AsyncNotifierProvider.family<
-    InterviewsController, InterviewListState, InterviewFilter>(
-  InterviewsController.new,
-);
+final interviewsControllerProvider =
+    AsyncNotifierProvider.family<
+      InterviewsController,
+      InterviewListState,
+      InterviewFilter
+    >(InterviewsController.new);
 
-final interviewDetailProvider =
-    FutureProvider.autoDispose.family<Interview, int>(
-  (ref, id) => ref.watch(interviewsRepositoryProvider).detail(id),
-);
+final interviewDetailProvider = FutureProvider.autoDispose
+    .family<Interview, int>(
+      (ref, id) => ref.watch(interviewsRepositoryProvider).detail(id),
+    );
 
 /// Search text on the interviews screen (client-side).
 final interviewSearchProvider = StateProvider<String>((ref) => '');

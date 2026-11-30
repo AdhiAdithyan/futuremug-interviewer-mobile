@@ -32,7 +32,9 @@ class AuthInterceptor extends Interceptor {
   Future<String?>? _refreshing;
 
   Future<String?> _refreshOnce() {
-    return _refreshing ??= refreshTokens().whenComplete(() => _refreshing = null);
+    return _refreshing ??= refreshTokens().whenComplete(
+      () => _refreshing = null,
+    );
   }
 
   @override

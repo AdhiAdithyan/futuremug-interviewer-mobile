@@ -14,14 +14,17 @@ class AppVersionInfo {
   });
 
   factory AppVersionInfo.fromJson(Map<String, dynamic> json) => AppVersionInfo(
-        forceUpdate: JsonRead.boolean(json['force_update']),
-        updateAvailable: JsonRead.boolean(json['update_available']),
-        minVersion: JsonRead.stringOrNull(json['min_version']),
-        latestVersion: JsonRead.stringOrNull(json['latest_version']),
-        storeUrl: JsonRead.stringOrNull(json['store_url']),
-      );
+    forceUpdate: JsonRead.boolean(json['force_update']),
+    updateAvailable: JsonRead.boolean(json['update_available']),
+    minVersion: JsonRead.stringOrNull(json['min_version']),
+    latestVersion: JsonRead.stringOrNull(json['latest_version']),
+    storeUrl: JsonRead.stringOrNull(json['store_url']),
+  );
 
-  static const none = AppVersionInfo(forceUpdate: false, updateAvailable: false);
+  static const none = AppVersionInfo(
+    forceUpdate: false,
+    updateAvailable: false,
+  );
 
   final bool forceUpdate;
   final bool updateAvailable;

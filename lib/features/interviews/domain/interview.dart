@@ -9,12 +9,12 @@ enum InterviewStatus {
   unknown;
 
   static InterviewStatus parse(Object? v) => switch (v) {
-        'S' => scheduled,
-        'RS1' || 'RS2' => rescheduled,
-        'C' => completed,
-        'CA' => cancelled,
-        _ => unknown,
-      };
+    'S' => scheduled,
+    'RS1' || 'RS2' => rescheduled,
+    'C' => completed,
+    'CA' => cancelled,
+    _ => unknown,
+  };
 }
 
 /// `confirmation`: null until the panel answers.
@@ -23,10 +23,10 @@ enum AttendanceAnswer {
   unavailable;
 
   static AttendanceAnswer? parse(Object? v) => switch (v) {
-        'confirmed' => confirmed,
-        'unavailable' => unavailable,
-        _ => null,
-      };
+    'confirmed' => confirmed,
+    'unavailable' => unavailable,
+    _ => null,
+  };
 
   String get apiValue => name;
 }
@@ -64,26 +64,28 @@ class Interview {
   });
 
   factory Interview.fromJson(Map<String, dynamic> json) => Interview(
-        interviewId: JsonRead.intOr(json['interview_id']),
-        status: InterviewStatus.parse(json['status']),
-        statusLabel: JsonRead.string(json['status_label'], 'Scheduled'),
-        jobTitle: JsonRead.string(json['job_title'], 'Interview'),
-        candidateName: JsonRead.string(json['candidate_name']),
-        interviewLevel: JsonRead.intOrNull(json['interview_level']),
-        start: JsonRead.dateOrNull(json['start']),
-        end: JsonRead.dateOrNull(json['end']),
-        panelAmount: JsonRead.doubleOrNull(json['panel_amount']),
-        joinUrl: JsonRead.stringOrNull(json['join_url']),
-        jdUrl: JsonRead.stringOrNull(json['jd_url']),
-        confirmation: AttendanceAnswer.parse(json['confirmation']),
-        canConfirm: JsonRead.boolean(json['can_confirm']),
-        commentsToInterviewer:
-            JsonRead.stringOrNull(json['comments_to_interviewer']),
-        interviewerInstructions:
-            JsonRead.stringOrNull(json['interviewer_instructions']),
-        briefingVideoUrl: JsonRead.stringOrNull(json['briefing_video_url']),
-        referenceUrl: JsonRead.stringOrNull(json['reference_url']),
-      );
+    interviewId: JsonRead.intOr(json['interview_id']),
+    status: InterviewStatus.parse(json['status']),
+    statusLabel: JsonRead.string(json['status_label'], 'Scheduled'),
+    jobTitle: JsonRead.string(json['job_title'], 'Interview'),
+    candidateName: JsonRead.string(json['candidate_name']),
+    interviewLevel: JsonRead.intOrNull(json['interview_level']),
+    start: JsonRead.dateOrNull(json['start']),
+    end: JsonRead.dateOrNull(json['end']),
+    panelAmount: JsonRead.doubleOrNull(json['panel_amount']),
+    joinUrl: JsonRead.stringOrNull(json['join_url']),
+    jdUrl: JsonRead.stringOrNull(json['jd_url']),
+    confirmation: AttendanceAnswer.parse(json['confirmation']),
+    canConfirm: JsonRead.boolean(json['can_confirm']),
+    commentsToInterviewer: JsonRead.stringOrNull(
+      json['comments_to_interviewer'],
+    ),
+    interviewerInstructions: JsonRead.stringOrNull(
+      json['interviewer_instructions'],
+    ),
+    briefingVideoUrl: JsonRead.stringOrNull(json['briefing_video_url']),
+    referenceUrl: JsonRead.stringOrNull(json['reference_url']),
+  );
 
   final int interviewId;
   final InterviewStatus status;

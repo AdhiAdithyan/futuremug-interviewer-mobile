@@ -34,7 +34,8 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
       reason = await showReasonSheet(
         context,
         title: "Can't join this interview?",
-        message: 'The coordinator will be alerted at once to arrange another '
+        message:
+            'The coordinator will be alerted at once to arrange another '
             'panel. You can change your answer later.',
         confirmLabel: "Can't join",
       );
@@ -43,11 +44,9 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
 
     setState(() => _busy = true);
     try {
-      final message = await ref.read(interviewsRepositoryProvider).respond(
-            widget.interviewId,
-            answer: answer,
-            reason: reason,
-          );
+      final message = await ref
+          .read(interviewsRepositoryProvider)
+          .respond(widget.interviewId, answer: answer, reason: reason);
       if (!mounted) return;
       AppSnackbar.showInfo(context, message);
       refreshAllInterviews(ref.invalidate);
@@ -64,7 +63,8 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
     final go = await showConfirmDialog(
       context,
       title: 'Join interview?',
-      message: 'The interview opens in your browser. Allow camera and '
+      message:
+          'The interview opens in your browser. Allow camera and '
           'microphone access when asked.',
       confirmLabel: 'Open',
     );
@@ -85,8 +85,9 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
         title: Text(loaded ? '' : 'Interview details'),
         backgroundColor: loaded ? Colors.transparent : null,
         foregroundColor: loaded ? Colors.white : null,
-        systemOverlayStyle:
-            loaded ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: loaded
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
       ),
       body: detail.when(
         loading: () => const SkeletonList(count: 3, height: 150),
@@ -97,13 +98,15 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
         ),
         data: (i) => _content(context, i),
       ),
-      bottomNavigationBar:
-          detail.valueOrNull == null ? null : _actions(detail.valueOrNull!),
+      bottomNavigationBar: detail.valueOrNull == null
+          ? null
+          : _actions(detail.valueOrNull!),
     );
   }
 
   Widget _content(BuildContext context, Interview i) {
-    final isOpen = i.status != InterviewStatus.completed &&
+    final isOpen =
+        i.status != InterviewStatus.completed &&
         i.status != InterviewStatus.cancelled;
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
 
@@ -124,7 +127,10 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      GlassPill(label: i.statusLabel, icon: Icons.event_rounded),
+                      GlassPill(
+                        label: i.statusLabel,
+                        icon: Icons.event_rounded,
+                      ),
                       GlassPill(label: '#${i.interviewId}'),
                     ],
                   ),
@@ -155,7 +161,9 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
                       HeroStat(
                         icon: Icons.calendar_today_rounded,
                         label: i.start == null ? 'Date' : Fmt.dayYear(i.start!),
-                        value: i.start == null ? '—' : Fmt.relativeDay(i.start!),
+                        value: i.start == null
+                            ? '—'
+                            : Fmt.relativeDay(i.start!),
                       ),
                       const SizedBox(width: 10),
                       HeroStat(
@@ -239,59 +247,59 @@ class _InterviewDetailScreenState extends ConsumerState<InterviewDetailScreen> {
     if (!showConfirm && !showJoin) return null;
 
     return BottomActionBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showConfirm)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      onPressed: _busy ||
-                              i.confirmation == AttendanceAnswer.unavailable
-                          ? null
-                          : () => _respond(AttendanceAnswer.unavailable),
-                      icon: const Icon(Icons.event_busy),
-                      label: const Text("Can't join"),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showConfirm)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      minimumSize: const Size.fromHeight(48),
                     ),
+                    onPressed:
+                        _busy || i.confirmation == AttendanceAnswer.unavailable
+                        ? null
+                        : () => _respond(AttendanceAnswer.unavailable),
+                    icon: const Icon(Icons.event_busy),
+                    label: const Text("Can't join"),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.success,
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      onPressed:
-                          _busy || i.confirmation == AttendanceAnswer.confirmed
-                              ? null
-                              : () => _respond(AttendanceAnswer.confirmed),
-                      icon: const Icon(Icons.check),
-                      label: Text(
-                        i.confirmation == AttendanceAnswer.confirmed
-                            ? 'Confirmed'
-                            : 'Confirm',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            if (showConfirm && showJoin) const SizedBox(height: AppSpacing.md),
-            if (showJoin)
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
                 ),
-                onPressed: _busy ? null : () => _join(i),
-                icon: const Icon(Icons.videocam_outlined),
-                label: const Text('Join interview'),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed:
+                        _busy || i.confirmation == AttendanceAnswer.confirmed
+                        ? null
+                        : () => _respond(AttendanceAnswer.confirmed),
+                    icon: const Icon(Icons.check),
+                    label: Text(
+                      i.confirmation == AttendanceAnswer.confirmed
+                          ? 'Confirmed'
+                          : 'Confirm',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          if (showConfirm && showJoin) const SizedBox(height: AppSpacing.md),
+          if (showJoin)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
               ),
-          ],
-        ),
+              onPressed: _busy ? null : () => _join(i),
+              icon: const Icon(Icons.videocam_outlined),
+              label: const Text('Join interview'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -307,29 +315,29 @@ class _AttendanceCard extends StatelessWidget {
     final i = interview;
     final (icon, color, title, text) = switch (i.confirmation) {
       AttendanceAnswer.confirmed => (
-          Icons.check_circle_rounded,
-          AppColors.success,
-          'Attendance confirmed',
-          'Thanks! Join a few minutes before the start time.',
-        ),
+        Icons.check_circle_rounded,
+        AppColors.success,
+        'Attendance confirmed',
+        'Thanks! Join a few minutes before the start time.',
+      ),
       AttendanceAnswer.unavailable => (
-          Icons.event_busy_rounded,
-          AppColors.error,
-          "You can't join",
-          'The coordinator has been told. You can still change your answer.',
-        ),
+        Icons.event_busy_rounded,
+        AppColors.error,
+        "You can't join",
+        'The coordinator has been told. You can still change your answer.',
+      ),
       null when i.canConfirm => (
-          Icons.notifications_active_rounded,
-          AppColors.warning,
-          'Please confirm',
-          'Let the coordinator know whether you can attend.',
-        ),
+        Icons.notifications_active_rounded,
+        AppColors.warning,
+        'Please confirm',
+        'Let the coordinator know whether you can attend.',
+      ),
       null => (
-          Icons.info_outline_rounded,
-          AppColors.textSecondary,
-          'Confirmation closed',
-          'Confirmation is no longer open for this interview.',
-        ),
+        Icons.info_outline_rounded,
+        AppColors.textSecondary,
+        'Confirmation closed',
+        'Confirmation is no longer open for this interview.',
+      ),
     };
     final theme = Theme.of(context);
     return AppCard(
@@ -337,7 +345,12 @@ class _AttendanceCard extends StatelessWidget {
       border: Border.all(color: color.withValues(alpha: 0.25)),
       child: Row(
         children: [
-          IconTile(icon: icon, color: color, size: 46, background: Colors.white),
+          IconTile(
+            icon: icon,
+            color: color,
+            size: 46,
+            background: Colors.white,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

@@ -21,7 +21,8 @@ class RequestListScreen extends ConsumerWidget {
     try {
       await ref.read(requestsControllerProvider.notifier).refresh();
     } on Object catch (e) {
-      if (context.mounted) AppSnackbar.showError(context, AppSnackbar.messageOf(e));
+      if (context.mounted)
+        AppSnackbar.showError(context, AppSnackbar.messageOf(e));
     }
   }
 
@@ -29,8 +30,10 @@ class RequestListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final query = ref.watch(requestQueryProvider);
     final requests = ref.watch(filteredRequestsProvider);
-    final total = ref.watch(requestsControllerProvider).valueOrNull?.length ?? 0;
-    void update(RequestQuery q) => ref.read(requestQueryProvider.notifier).state = q;
+    final total =
+        ref.watch(requestsControllerProvider).valueOrNull?.length ?? 0;
+    void update(RequestQuery q) =>
+        ref.read(requestQueryProvider.notifier).state = q;
 
     return Scaffold(
       appBar: AppBar(
@@ -134,11 +137,11 @@ class RequestListScreen extends ConsumerWidget {
                             onAction: !filtered
                                 ? () => _refresh(context, ref)
                                 : () => update(
-                                      query.copyWith(
-                                        type: () => null,
-                                        tier: () => null,
-                                      ),
+                                    query.copyWith(
+                                      type: () => null,
+                                      tier: () => null,
                                     ),
+                                  ),
                           ),
                         ],
                       ),
@@ -154,7 +157,7 @@ class RequestListScreen extends ConsumerWidget {
                           const SizedBox(height: AppSpacing.md),
                       itemBuilder: (context, i) => RequestCard(
                         request: items[i],
-                        onTap: () => context.go(
+                        onTap: () => context.push(
                           AppRoutes.requestDetail(items[i].requestId),
                         ),
                       ),
@@ -212,10 +215,10 @@ class RequestListScreen extends ConsumerWidget {
                       title: Text(
                         sort.label,
                         style: Theme.of(sheet).textTheme.titleSmall?.copyWith(
-                              color: current.sort == sort
-                                  ? AppColors.primary
-                                  : AppColors.textPrimary,
-                            ),
+                          color: current.sort == sort
+                              ? AppColors.primary
+                              : AppColors.textPrimary,
+                        ),
                       ),
                       trailing: current.sort == sort
                           ? const Icon(
@@ -224,8 +227,8 @@ class RequestListScreen extends ConsumerWidget {
                             )
                           : null,
                       onTap: () {
-                        ref.read(requestQueryProvider.notifier).state =
-                            current.copyWith(sort: sort);
+                        ref.read(requestQueryProvider.notifier).state = current
+                            .copyWith(sort: sort);
                         Navigator.of(sheet).pop();
                       },
                     ),
@@ -239,10 +242,10 @@ class RequestListScreen extends ConsumerWidget {
   }
 
   static IconData _sortIcon(RequestSort sort) => switch (sort) {
-        RequestSort.newest => Icons.schedule_rounded,
-        RequestSort.oldest => Icons.history_rounded,
-        RequestSort.earliestSlot => Icons.event_rounded,
-        RequestSort.highestAmount => Icons.trending_up_rounded,
-        RequestSort.lowestAmount => Icons.trending_down_rounded,
-      };
+    RequestSort.newest => Icons.schedule_rounded,
+    RequestSort.oldest => Icons.history_rounded,
+    RequestSort.earliestSlot => Icons.event_rounded,
+    RequestSort.highestAmount => Icons.trending_up_rounded,
+    RequestSort.lowestAmount => Icons.trending_down_rounded,
+  };
 }

@@ -53,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
                           tooltip: 'Settings',
                           color: Colors.white,
                           icon: const Icon(Icons.settings_outlined),
-                          onPressed: () => context.go(AppRoutes.settings),
+                          onPressed: () => context.push(AppRoutes.settings),
                         ),
                       ],
                     ),
@@ -62,62 +62,54 @@ class ProfileScreen extends ConsumerWidget {
                       const Center(
                         child: Padding(
                           padding: EdgeInsets.all(AppSpacing.xxl),
-                          child:
-                              CircularProgressIndicator(color: Colors.white),
+                          child: CircularProgressIndicator(color: Colors.white),
                         ),
                       )
                     else
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Row(
-                          children: [
-                            InitialsAvatar(
-                              initials: panel.initials,
-                              size: 72,
-                              onDark: true,
-                            ),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    panel.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 20,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'ID #${panel.interviewerId}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.75),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  GlassPill(
-                                    label: panel.verified
-                                        ? 'Verified'
-                                        : 'Verification pending',
-                                    icon: panel.verified
-                                        ? Icons.verified_rounded
-                                        : Icons.hourglass_top_rounded,
-                                  ),
-                                ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Column(
+                            children: [
+                              InitialsAvatar(
+                                initials: panel.initials,
+                                size: 84,
+                                onDark: true,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                panel.name,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Interviewer ID #${panel.interviewerId}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              GlassPill(
+                                label: panel.verified
+                                    ? 'Verified'
+                                    : 'Verification pending',
+                                icon: panel.verified
+                                    ? Icons.verified_rounded
+                                    : Icons.hourglass_top_rounded,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
@@ -190,10 +182,11 @@ class ProfileScreen extends ConsumerWidget {
                         const _GroupLabel('More'),
                         AppCard(
                           padding: EdgeInsets.zero,
-                          onTap: () => context.go(AppRoutes.settings),
+                          onTap: () => context.push(AppRoutes.settings),
                           child: ListTile(
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 16),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                            ),
                             leading: const IconTile(
                               icon: Icons.tune_rounded,
                               color: AppColors.textSecondary,
@@ -219,8 +212,9 @@ class ProfileScreen extends ConsumerWidget {
                         Text(
                           'To change your details, contact the futuremug team.',
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: AppColors.textMuted),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -274,8 +268,9 @@ class _MiniStat extends StatelessWidget {
             Text(
               value,
               maxLines: 1,
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -308,13 +303,15 @@ class _ContactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Future<void> copy() async {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (context.mounted) AppSnackbar.showInfo(context, '$label copied');
+    }
+
     return InkWell(
-      onLongPress: () async {
-        await Clipboard.setData(ClipboardData(text: value));
-        if (context.mounted) AppSnackbar.showInfo(context, '$label copied');
-      },
+      onLongPress: copy,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),
         child: Row(
           children: [
             IconTile(icon: icon, color: color, size: 40),
@@ -325,23 +322,30 @@ class _ContactTile extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    maxLines: 1,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: AppColors.textMuted),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
+                  // Wraps instead of truncating so long emails stay readable.
                   Text(
                     value,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
+                      height: 1.35,
                     ),
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: 'Copy $label',
+              visualDensity: VisualDensity.compact,
+              color: AppColors.textMuted,
+              iconSize: 18,
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: copy,
             ),
           ],
         ),
@@ -355,11 +359,11 @@ class _TileDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Divider(
-        height: 1,
-        thickness: 1,
-        indent: 70,
-        color: AppColors.border,
-      );
+    height: 1,
+    thickness: 1,
+    indent: 70,
+    color: AppColors.border,
+  );
 }
 
 class _GroupLabel extends StatelessWidget {
@@ -369,10 +373,10 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 10),
-        child: Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
-      );
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall,
+    ),
+  );
 }

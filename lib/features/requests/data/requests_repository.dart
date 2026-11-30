@@ -21,9 +21,9 @@ class RequestsRepository {
   /// Newest first.
   Future<List<InterviewRequest>> list() async {
     final data = await _api.get('/requests');
-    return JsonRead.listOfMaps(data['requests'])
-        .map(InterviewRequest.fromJson)
-        .toList(growable: false);
+    return JsonRead.listOfMaps(
+      data['requests'],
+    ).map(InterviewRequest.fromJson).toList(growable: false);
   }
 
   /// Throws `ConflictException(already_taken)` once the request is closed.

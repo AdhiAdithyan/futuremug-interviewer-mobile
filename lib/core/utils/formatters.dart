@@ -20,7 +20,8 @@ abstract final class Fmt {
   static String timeRange(DateTime start, DateTime end) =>
       '${time(start)} – ${time(end)}';
 
-  static String money(num? amount) => amount == null ? '—' : _money.format(amount);
+  static String money(num? amount) =>
+      amount == null ? '—' : _money.format(amount);
 
   static String minutes(int? m) => m == null ? '—' : '$m min';
 

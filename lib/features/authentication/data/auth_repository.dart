@@ -71,8 +71,10 @@ class AuthRepository {
   Future<void> clearLocalSession() => _storage.clearSession();
 
   Future<bool> registerPushToken(String fcmToken) async {
-    final data =
-        await _api.post('/devices/push-token', body: {'fcm_token': fcmToken});
+    final data = await _api.post(
+      '/devices/push-token',
+      body: {'fcm_token': fcmToken},
+    );
     return data['push_enabled'] == true;
   }
 

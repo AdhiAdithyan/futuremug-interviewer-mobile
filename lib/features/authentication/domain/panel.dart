@@ -12,13 +12,13 @@ class Panel {
   });
 
   factory Panel.fromJson(Map<String, dynamic> json) => Panel(
-        interviewerId: JsonRead.intOr(json['interviewer_id']),
-        name: JsonRead.string(json['name']),
-        nickname: JsonRead.stringOrNull(json['nickname']),
-        email: JsonRead.string(json['email']),
-        whatsapp: JsonRead.stringOrNull(json['whatsapp']),
-        verified: JsonRead.boolean(json['verified']),
-      );
+    interviewerId: JsonRead.intOr(json['interviewer_id']),
+    name: JsonRead.string(json['name']),
+    nickname: JsonRead.stringOrNull(json['nickname']),
+    email: JsonRead.string(json['email']),
+    whatsapp: JsonRead.stringOrNull(json['whatsapp']),
+    verified: JsonRead.boolean(json['verified']),
+  );
 
   final int interviewerId;
   final String name;
@@ -38,13 +38,13 @@ class Panel {
   }
 
   Map<String, dynamic> toJson() => {
-        'interviewer_id': interviewerId,
-        'name': name,
-        'nickname': nickname,
-        'email': email,
-        'whatsapp': whatsapp,
-        'verified': verified,
-      };
+    'interviewer_id': interviewerId,
+    'name': name,
+    'nickname': nickname,
+    'email': email,
+    'whatsapp': whatsapp,
+    'verified': verified,
+  };
 }
 
 /// `GET /me`.
@@ -57,13 +57,11 @@ class MeSummary {
   });
 
   factory MeSummary.fromJson(Map<String, dynamic> json) => MeSummary(
-        panel: Panel.fromJson(
-          (json['panel'] as Map<String, dynamic>?) ?? const {},
-        ),
-        openRequests: JsonRead.intOr(json['open_requests']),
-        unreadNotifications: JsonRead.intOr(json['unread_notifications']),
-        pushEnabled: JsonRead.boolean(json['push_enabled']),
-      );
+    panel: Panel.fromJson((json['panel'] as Map<String, dynamic>?) ?? const {}),
+    openRequests: JsonRead.intOr(json['open_requests']),
+    unreadNotifications: JsonRead.intOr(json['unread_notifications']),
+    pushEnabled: JsonRead.boolean(json['push_enabled']),
+  );
 
   final Panel panel;
   final int openRequests;

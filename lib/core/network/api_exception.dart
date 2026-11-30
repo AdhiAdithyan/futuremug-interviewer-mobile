@@ -50,40 +50,40 @@ sealed class ApiException implements Exception {
 
     return switch (status) {
       400 || 422 => ValidationException(
-          serverMessage ?? 'Some details are not valid. Please check.',
-          statusCode: status,
-          code: code,
-        ),
+        serverMessage ?? 'Some details are not valid. Please check.',
+        statusCode: status,
+        code: code,
+      ),
       401 => UnauthorizedException(
-          serverMessage ?? 'Your session has expired. Please sign in again.',
-          code: code,
-        ),
+        serverMessage ?? 'Your session has expired. Please sign in again.',
+        code: code,
+      ),
       403 => ForbiddenException(
-          serverMessage ?? 'You do not have access to this.',
-          code: code,
-        ),
+        serverMessage ?? 'You do not have access to this.',
+        code: code,
+      ),
       404 => NotFoundException(
-          serverMessage ?? 'This is no longer available.',
-          code: code,
-        ),
+        serverMessage ?? 'This is no longer available.',
+        code: code,
+      ),
       409 => ConflictException(
-          serverMessage ?? 'This is no longer available.',
-          code: code,
-        ),
+        serverMessage ?? 'This is no longer available.',
+        code: code,
+      ),
       429 => RateLimitedException(
-          serverMessage ?? 'Too many attempts. Please wait and try again.',
-          code: code,
-        ),
+        serverMessage ?? 'Too many attempts. Please wait and try again.',
+        code: code,
+      ),
       >= 500 => ServerException(
-          serverMessage ?? 'Something went wrong on our side. Please try again.',
-          statusCode: status,
-          code: code,
-        ),
+        serverMessage ?? 'Something went wrong on our side. Please try again.',
+        statusCode: status,
+        code: code,
+      ),
       _ => UnknownApiException(
-          serverMessage ?? 'Unexpected error ($status).',
-          statusCode: status,
-          code: code,
-        ),
+        serverMessage ?? 'Unexpected error ($status).',
+        statusCode: status,
+        code: code,
+      ),
     };
   }
 
@@ -119,33 +119,35 @@ class CancelledException extends ApiException {
 }
 
 class ValidationException extends ApiException {
-  const ValidationException(super.message, {super.statusCode = 422, super.code});
+  const ValidationException(
+    super.message, {
+    super.statusCode = 422,
+    super.code,
+  });
 }
 
 class UnauthorizedException extends ApiException {
   const UnauthorizedException(super.message, {super.code})
-      : super(statusCode: 401);
+    : super(statusCode: 401);
 }
 
 class ForbiddenException extends ApiException {
   const ForbiddenException(super.message, {super.code})
-      : super(statusCode: 403);
+    : super(statusCode: 403);
 }
 
 class NotFoundException extends ApiException {
-  const NotFoundException(super.message, {super.code})
-      : super(statusCode: 404);
+  const NotFoundException(super.message, {super.code}) : super(statusCode: 404);
 }
 
 /// 409: `already_taken`, `slot_clash` or `too_late`. Refresh the list.
 class ConflictException extends ApiException {
-  const ConflictException(super.message, {super.code})
-      : super(statusCode: 409);
+  const ConflictException(super.message, {super.code}) : super(statusCode: 409);
 }
 
 class RateLimitedException extends ApiException {
   const RateLimitedException(super.message, {super.code})
-      : super(statusCode: 429);
+    : super(statusCode: 429);
 }
 
 class ServerException extends ApiException {

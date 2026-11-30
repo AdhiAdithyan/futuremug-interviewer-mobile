@@ -120,40 +120,40 @@ class HeroStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd + 2),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd + 2),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: Colors.white70),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 18, color: Colors.white70),
-              const SizedBox(height: 8),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.7),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 /// Briefing: comments, instructions and links (request & interview detail).
@@ -176,7 +176,8 @@ class BriefingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final links = <(String, IconData, String)>[
-      if (jdUrl != null) ('Job description', Icons.description_outlined, jdUrl!),
+      if (jdUrl != null)
+        ('Job description', Icons.description_outlined, jdUrl!),
       if (briefingVideoUrl != null)
         ('Briefing video', Icons.play_circle_outline, briefingVideoUrl!),
       if (referenceUrl != null) ('Reference', Icons.link, referenceUrl!),
@@ -217,7 +218,10 @@ class BriefingSection extends StatelessWidget {
                   onPressed: () async {
                     final ok = await LinkOpener.openExternal(url);
                     if (!ok && context.mounted) {
-                      AppSnackbar.showError(context, 'Unable to open the link.');
+                      AppSnackbar.showError(
+                        context,
+                        'Unable to open the link.',
+                      );
                     }
                   },
                 ),
@@ -300,8 +304,9 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             widget.message,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondary),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           TextField(

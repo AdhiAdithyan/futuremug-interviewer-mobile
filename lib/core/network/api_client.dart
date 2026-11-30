@@ -28,17 +28,17 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
     Options? options,
-  }) =>
-      _send(
-        () => _dio.get<dynamic>(path, queryParameters: query, options: options),
-      );
+  }) => _send(
+    () => _dio.get<dynamic>(path, queryParameters: query, options: options),
+  );
 
   Future<Map<String, dynamic>> post(
     String path, {
     Object? body,
     Options? options,
-  }) =>
-      _send(() => _dio.post<dynamic>(path, data: body ?? const {}, options: options));
+  }) => _send(
+    () => _dio.post<dynamic>(path, data: body ?? const {}, options: options),
+  );
 
   Future<Map<String, dynamic>> delete(String path, {Options? options}) =>
       _send(() => _dio.delete<dynamic>(path, options: options));
@@ -76,9 +76,7 @@ class ApiClient {
 
 /// Called when the session can't continue (revoked, or refresh failed).
 /// The auth controller overrides this to sign the panel out.
-final sessionEndedCallbackProvider = Provider<void Function()>(
-  (ref) => () {},
-);
+final sessionEndedCallbackProvider = Provider<void Function()>((ref) => () {});
 
 /// One mock server per app run, shared by the main and refresh clients.
 final mockApiProvider = Provider<MockApiInterceptor>((ref) {

@@ -19,11 +19,12 @@ import 'package:futuremug_interviewer/features/requests/application/requests_con
 
 /// Overrides every root `ProviderScope` needs (the app and tests).
 List<Override> appRootOverrides() => [
-      // A revoked session or failed refresh signs the panel out.
-      sessionEndedCallbackProvider.overrideWith(
-        (ref) => () => ref.read(authControllerProvider.notifier).onSessionEnded(),
-      ),
-    ];
+  // A revoked session or failed refresh signs the panel out.
+  sessionEndedCallbackProvider.overrideWith(
+    (ref) =>
+        () => ref.read(authControllerProvider.notifier).onSessionEnded(),
+  ),
+];
 
 class FuturemugPanelApp extends ConsumerStatefulWidget {
   const FuturemugPanelApp({super.key});
@@ -103,7 +104,9 @@ class _FuturemugPanelAppState extends ConsumerState<FuturemugPanelApp>
       case NotificationType.newRequest:
       case NotificationType.requestUpdated:
         final id = event.requestId;
-        router.go(id == null ? AppRoutes.requests : AppRoutes.requestDetail(id));
+        router.go(
+          id == null ? AppRoutes.requests : AppRoutes.requestDetail(id),
+        );
       case NotificationType.confirmAttendance:
         final id = event.interviewId;
         router.go(

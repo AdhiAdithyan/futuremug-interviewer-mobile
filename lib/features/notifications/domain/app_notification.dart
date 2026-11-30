@@ -38,10 +38,10 @@ class AppNotification {
       body: JsonRead.string(json['body']),
       read: JsonRead.boolean(json['read']),
       createdAt: JsonRead.dateOrNull(json['created_at']),
-      requestId:
-          JsonRead.intOrNull(json['request_id'] ?? data['request_id']),
-      interviewId:
-          JsonRead.intOrNull(json['interview_id'] ?? data['interview_id']),
+      requestId: JsonRead.intOrNull(json['request_id'] ?? data['request_id']),
+      interviewId: JsonRead.intOrNull(
+        json['interview_id'] ?? data['interview_id'],
+      ),
       data: data,
     );
   }
@@ -57,16 +57,16 @@ class AppNotification {
   final Map<String, dynamic> data;
 
   AppNotification copyWith({bool? read}) => AppNotification(
-        id: id,
-        type: type,
-        title: title,
-        body: body,
-        read: read ?? this.read,
-        createdAt: createdAt,
-        requestId: requestId,
-        interviewId: interviewId,
-        data: data,
-      );
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    read: read ?? this.read,
+    createdAt: createdAt,
+    requestId: requestId,
+    interviewId: interviewId,
+    data: data,
+  );
 }
 
 class NotificationPage {

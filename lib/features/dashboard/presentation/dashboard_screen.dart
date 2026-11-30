@@ -54,9 +54,12 @@ class DashboardScreen extends ConsumerWidget {
     final panel =
         me.valueOrNull?.panel ?? (auth is Authenticated ? auth.panel : null);
     final requests = ref.watch(requestsControllerProvider);
-    final today = ref.watch(interviewsControllerProvider(InterviewFilter.today));
-    final upcoming =
-        ref.watch(interviewsControllerProvider(InterviewFilter.upcoming));
+    final today = ref.watch(
+      interviewsControllerProvider(InterviewFilter.today),
+    );
+    final upcoming = ref.watch(
+      interviewsControllerProvider(InterviewFilter.upcoming),
+    );
     final unread = ref.watch(unreadCountProvider);
 
     final openCount =
@@ -138,6 +141,12 @@ class DashboardScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           _HeaderIconButton(
+                            icon: Icons.settings_outlined,
+                            tooltip: 'Settings',
+                            onTap: () => context.push(AppRoutes.settings),
+                          ),
+                          const SizedBox(width: 8),
+                          _HeaderIconButton(
                             icon: Icons.logout_rounded,
                             tooltip: 'Log out',
                             onTap: () => _confirmLogout(context, ref),
@@ -149,8 +158,10 @@ class DashboardScreen extends ConsumerWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          GlassPill(label: Fmt.dayYear(DateTime.now()),
-                              icon: Icons.calendar_today_rounded),
+                          GlassPill(
+                            label: Fmt.dayYear(DateTime.now()),
+                            icon: Icons.calendar_today_rounded,
+                          ),
                           if (panel != null)
                             GlassPill(
                               label: panel.verified
@@ -201,7 +212,8 @@ class DashboardScreen extends ConsumerWidget {
                       if (panel != null && !panel.verified) ...[
                         const InfoBanner(
                           icon: Icons.verified_outlined,
-                          message: 'Your profile is awaiting verification. '
+                          message:
+                              'Your profile is awaiting verification. '
                               'Requests start once futuremug verifies you.',
                           color: AppColors.info,
                           background: AppColors.infoContainer,
@@ -214,7 +226,7 @@ class DashboardScreen extends ConsumerWidget {
                           message:
                               'Notifications are off. You may miss new requests.',
                           actionLabel: 'Turn on',
-                          onAction: () => context.go(AppRoutes.settings),
+                          onAction: () => context.push(AppRoutes.settings),
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
@@ -230,8 +242,9 @@ class DashboardScreen extends ConsumerWidget {
                       else
                         _NextInterviewCard(
                           interview: next,
-                          onTap: () => context
-                              .go(AppRoutes.interviewDetail(next.interviewId)),
+                          onTap: () => context.push(
+                            AppRoutes.interviewDetail(next.interviewId),
+                          ),
                         ),
                       if (later.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.xl),
@@ -243,8 +256,9 @@ class DashboardScreen extends ConsumerWidget {
                         for (final i in later) ...[
                           InterviewCard(
                             interview: i,
-                            onTap: () => context
-                                .go(AppRoutes.interviewDetail(i.interviewId)),
+                            onTap: () => context.push(
+                              AppRoutes.interviewDetail(i.interviewId),
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                         ],
@@ -267,16 +281,18 @@ class DashboardScreen extends ConsumerWidget {
                         for (final r in latestRequests) ...[
                           RequestCard(
                             request: r,
-                            onTap: () => context
-                                .go(AppRoutes.requestDetail(r.requestId)),
+                            onTap: () => context.push(
+                              AppRoutes.requestDetail(r.requestId),
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                         ],
                       Text(
                         'Pull down to refresh',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textMuted),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ],
                   ),
@@ -305,27 +321,27 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.12),
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: Badge(
-                isLabelVisible: badge > 0,
-                label: Text('$badge'),
-                offset: const Offset(-6, 6),
-                alignment: AlignmentDirectional.topEnd,
-                child: Center(child: Icon(icon, color: Colors.white)),
-              ),
-            ),
+    message: tooltip,
+    child: Material(
+      color: Colors.white.withValues(alpha: 0.12),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 46,
+          height: 46,
+          child: Badge(
+            isLabelVisible: badge > 0,
+            label: Text('$badge'),
+            offset: const Offset(-6, 6),
+            alignment: AlignmentDirectional.topEnd,
+            child: Center(child: Icon(icon, color: Colors.white)),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _HeroStat extends StatelessWidget {
@@ -345,63 +361,63 @@ class _HeroStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Material(
-          color: highlight
-              ? AppColors.warning.withValues(alpha: 0.22)
-              : Colors.white.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
+    child: Material(
+      color: highlight
+          ? AppColors.warning.withValues(alpha: 0.22)
+          : Colors.white.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: highlight
-                      ? AppColors.warning.withValues(alpha: 0.5)
-                      : Colors.white.withValues(alpha: 0.14),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: highlight ? AppColors.warning : Colors.white70,
-                  ),
-                  const SizedBox(height: 10),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: (value ?? 0).toDouble()),
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, __) => Text(
-                      value == null ? '–' : '${v.round()}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 11.5,
-                      height: 1.25,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+            border: Border.all(
+              color: highlight
+                  ? AppColors.warning.withValues(alpha: 0.5)
+                  : Colors.white.withValues(alpha: 0.14),
             ),
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: highlight ? AppColors.warning : Colors.white70,
+              ),
+              const SizedBox(height: 10),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: (value ?? 0).toDouble()),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, __) => Text(
+                  value == null ? '–' : '${v.round()}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 11.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Highlighted card for the soonest interview.
@@ -437,7 +453,11 @@ class _NextInterviewCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.schedule_rounded, color: Colors.white, size: 18),
+                const Icon(
+                  Icons.schedule_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -514,16 +534,16 @@ class _NextInterviewCard extends StatelessWidget {
                           needsConfirm
                               ? Icons.how_to_reg_rounded
                               : i.joinUrl != null
-                                  ? Icons.videocam_rounded
-                                  : Icons.visibility_outlined,
+                              ? Icons.videocam_rounded
+                              : Icons.visibility_outlined,
                           size: 20,
                         ),
                         label: Text(
                           needsConfirm
                               ? 'Confirm attendance'
                               : i.joinUrl != null
-                                  ? 'Open & join'
-                                  : 'View details',
+                              ? 'Open & join'
+                              : 'View details',
                         ),
                       ),
                     ),
@@ -543,13 +563,17 @@ class _LoadingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const AppCard(
-        padding: EdgeInsets.all(AppSpacing.xxl),
-        child: Center(child: CircularProgressIndicator()),
-      );
+    padding: EdgeInsets.all(AppSpacing.xxl),
+    child: Center(child: CircularProgressIndicator()),
+  );
 }
 
 class _EmptyCard extends StatelessWidget {
-  const _EmptyCard({required this.icon, required this.title, required this.text});
+  const _EmptyCard({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
 
   final IconData icon;
   final String title;

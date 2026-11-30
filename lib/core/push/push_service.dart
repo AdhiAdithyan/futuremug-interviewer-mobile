@@ -12,7 +12,11 @@ import 'package:futuremug_interviewer/features/notifications/domain/app_notifica
 
 /// A push the app should react to (opened, or arrived in the foreground).
 class PushEvent {
-  const PushEvent({required this.type, required this.data, required this.opened});
+  const PushEvent({
+    required this.type,
+    required this.data,
+    required this.opened,
+  });
 
   final NotificationType type;
   final Map<String, dynamic> data;
@@ -83,14 +87,16 @@ class PushService {
       if (Platform.isAndroid) {
         await _local
             .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
+              AndroidFlutterLocalNotificationsPlugin
+            >()
             ?.createNotificationChannel(_channel);
       }
 
       messaging.onTokenRefresh.listen((token) => onTokenRefresh?.call(token));
       FirebaseMessaging.onMessage.listen(_onForeground);
-      FirebaseMessaging.onMessageOpenedApp
-          .listen((m) => _emit(m.data, opened: true));
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (m) => _emit(m.data, opened: true),
+      );
 
       final initial = await messaging.getInitialMessage();
       if (initial != null) {

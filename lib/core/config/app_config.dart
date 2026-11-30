@@ -27,8 +27,9 @@ class AppConfig {
     );
     return AppConfig(
       environment: environment,
-      baseUrl:
-          overrideUrl.isNotEmpty ? overrideUrl : _defaultBaseUrl(environment),
+      baseUrl: overrideUrl.isNotEmpty
+          ? overrideUrl
+          : _defaultBaseUrl(environment),
     );
   }
 
@@ -47,10 +48,10 @@ class AppConfig {
   // Panel App API v1 (28 Nov 2026). Production URL is not published yet:
   // pass --dart-define=API_BASE_URL=... once futuremug shares it.
   static String _defaultBaseUrl(AppEnvironment env) => switch (env) {
-        AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
-        AppEnvironment.prod => 'https://newdev.futuremug.com/v1/api/panel',
-        AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
-      };
+    AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
+    AppEnvironment.prod => 'https://newdev.futuremug.com/v1/api/panel',
+    AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
+  };
 }
 
 final appConfigProvider = Provider<AppConfig>(

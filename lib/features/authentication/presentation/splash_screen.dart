@@ -25,7 +25,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _start() async {
-    final minimumSplash = Future<void>.delayed(const Duration(milliseconds: 800));
+    final minimumSplash = Future<void>.delayed(
+      const Duration(milliseconds: 800),
+    );
     try {
       final info = await ref.read(appVersionRepositoryProvider).check();
       ref.read(appVersionProvider.notifier).state = info;
