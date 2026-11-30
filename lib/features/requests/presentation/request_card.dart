@@ -16,7 +16,8 @@ class RequestCard extends StatelessWidget {
     final theme = Theme.of(context);
     final r = request;
     final first = r.earliestSlot;
-    final isNew = r.receivedAt != null &&
+    final isNew =
+        r.receivedAt != null &&
         DateTime.now().difference(r.receivedAt!).inHours < 2;
     final accent = r.requestType == RequestType.reschedule
         ? AppColors.warning
@@ -133,8 +134,9 @@ class RequestCard extends StatelessWidget {
                                 slotText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium
-                                    ?.copyWith(fontWeight: FontWeight.w600),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             if (moreSlots > 0) ...[
@@ -150,8 +152,9 @@ class RequestCard extends StatelessWidget {
                                 ),
                                 child: Text(
                                   '+$moreSlots more',
-                                  style: theme.textTheme.labelSmall
-                                      ?.copyWith(color: AppColors.primary),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -183,20 +186,20 @@ class _AmountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.successContainer,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text(
-          Fmt.money(amount),
-          maxLines: 1,
-          softWrap: false,
-          style: const TextStyle(
-            color: AppColors.success,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppColors.successContainer,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      Fmt.money(amount),
+      maxLines: 1,
+      softWrap: false,
+      style: const TextStyle(
+        color: AppColors.success,
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }

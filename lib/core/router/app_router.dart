@@ -52,18 +52,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => AppRoutes.splash),
-      GoRoute(
-        path: AppRoutes.splash,
-        builder: (_, __) => const SplashScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.login,
-        builder: (_, __) => const LoginScreen(),
-      ),
+      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(
         path: AppRoutes.forceUpdate,
         builder: (_, __) => const ForceUpdateScreen(),
       ),
+      // Detail and settings screens use the root navigator: they open full
+      // screen above the tab bar and are pushed, so back returns to whatever
+      // screen opened them (even from another tab). Opening one with `go`
+      // (deep link, push notification) puts its tab's list underneath.
       StatefulShellRoute.indexedStack(
         builder: (_, __, navigationShell) =>
             ScaffoldWithNavBar(navigationShell: navigationShell),
@@ -84,6 +82,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':id',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (_, state) =>
                         RequestDetailScreen(requestId: idOf(state)),
                   ),
@@ -99,6 +98,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':id',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (_, state) =>
                         InterviewDetailScreen(interviewId: idOf(state)),
                   ),
@@ -122,6 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'settings',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (_, __) => const SettingsScreen(),
                   ),
                 ],

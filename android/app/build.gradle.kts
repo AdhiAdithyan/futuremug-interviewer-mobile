@@ -20,7 +20,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.futuremug.futuremug_interviewer"
+    namespace = "com.softland.fip"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "28.2.13676358"
 
@@ -32,7 +32,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.futuremug.futuremug_interviewer"
+        applicationId = "com.softland.fip"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -64,6 +64,38 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// APK renaming: after each assemble, copy the built APK(s) into
+// build/app/outputs/flutter-apk/ with a readable name:
+//   release        -> FuturemugPanel_v1.0.0.apk
+//   debug/profile  -> FuturemugPanel_v1.0.0_debug.apk / _profile.apk
+//   split-per-abi  -> FuturemugPanel_v1.0.0_arm64-v8a.apk
+// The default app-*.apk is left in place because `flutter build apk` looks
+// for that exact name.
+val apkBaseName = "FuturemugPanel"
+listOf("debug", "profile", "release").forEach { buildType ->
+    val variant = buildType.replaceFirstChar { it.uppercase() }
+    val renameTask = tasks.register<Copy>("rename${variant}Apk") {
+        val prefix = "${apkBaseName}_v${flutter.versionName}"
+        from(layout.buildDirectory.dir("outputs/apk/$buildType")) {
+            include("*.apk")
+        }
+        into(layout.buildDirectory.dir("outputs/flutter-apk"))
+        rename { original ->
+            // app-release.apk -> "", app-arm64-v8a-release.apk -> "_arm64-v8a"
+            val abi = original.removePrefix("app-").removeSuffix(".apk")
+                .removeSuffix(buildType).trimEnd('-')
+            val suffix = buildList {
+                if (abi.isNotEmpty()) add(abi)
+                if (buildType != "release") add(buildType)
+            }.joinToString("") { "_$it" }
+            "$prefix$suffix.apk"
+        }
+    }
+    tasks.matching { it.name == "assemble$variant" }.configureEach {
+        finalizedBy(renameTask)
     }
 }
 

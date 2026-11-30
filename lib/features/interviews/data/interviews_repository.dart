@@ -19,9 +19,9 @@ class InterviewsRepository {
       query: {'filter': filter.name, 'page': page},
     );
     return InterviewPage(
-      interviews: JsonRead.listOfMaps(data['interviews'])
-          .map(Interview.fromJson)
-          .toList(growable: false),
+      interviews: JsonRead.listOfMaps(
+        data['interviews'],
+      ).map(Interview.fromJson).toList(growable: false),
       hasMore: JsonRead.boolean(data['has_more']),
       page: JsonRead.intOr(data['page'], page),
     );

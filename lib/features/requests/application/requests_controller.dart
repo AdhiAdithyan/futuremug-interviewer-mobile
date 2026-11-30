@@ -37,13 +37,13 @@ class RequestsController extends AsyncNotifier<List<InterviewRequest>> {
 
 final requestsControllerProvider =
     AsyncNotifierProvider<RequestsController, List<InterviewRequest>>(
-  RequestsController.new,
-);
+      RequestsController.new,
+    );
 
-final requestDetailProvider =
-    FutureProvider.autoDispose.family<InterviewRequest, int>(
-  (ref, id) => ref.watch(requestsRepositoryProvider).detail(id),
-);
+final requestDetailProvider = FutureProvider.autoDispose
+    .family<InterviewRequest, int>(
+      (ref, id) => ref.watch(requestsRepositoryProvider).detail(id),
+    );
 
 // ------------------------------------------------------- search / filter
 
@@ -78,13 +78,12 @@ class RequestQuery {
     RequestType? Function()? type,
     PanelTier? Function()? tier,
     RequestSort? sort,
-  }) =>
-      RequestQuery(
-        search: search ?? this.search,
-        type: type != null ? type() : this.type,
-        tier: tier != null ? tier() : this.tier,
-        sort: sort ?? this.sort,
-      );
+  }) => RequestQuery(
+    search: search ?? this.search,
+    type: type != null ? type() : this.type,
+    tier: tier != null ? tier() : this.tier,
+    sort: sort ?? this.sort,
+  );
 
   List<InterviewRequest> apply(List<InterviewRequest> all) {
     final result = all.where((r) {
@@ -115,9 +114,13 @@ class RequestQuery {
       case RequestSort.earliestSlot:
         result.sort((a, b) => byDate(a.earliestSlot, b.earliestSlot));
       case RequestSort.highestAmount:
-        result.sort((a, b) => (b.panelAmount ?? 0).compareTo(a.panelAmount ?? 0));
+        result.sort(
+          (a, b) => (b.panelAmount ?? 0).compareTo(a.panelAmount ?? 0),
+        );
       case RequestSort.lowestAmount:
-        result.sort((a, b) => (a.panelAmount ?? 0).compareTo(b.panelAmount ?? 0));
+        result.sort(
+          (a, b) => (a.panelAmount ?? 0).compareTo(b.panelAmount ?? 0),
+        );
     }
     return result;
   }
@@ -127,8 +130,9 @@ final requestQueryProvider = StateProvider<RequestQuery>(
   (ref) => const RequestQuery(),
 );
 
-final filteredRequestsProvider =
-    Provider<AsyncValue<List<InterviewRequest>>>((ref) {
+final filteredRequestsProvider = Provider<AsyncValue<List<InterviewRequest>>>((
+  ref,
+) {
   final query = ref.watch(requestQueryProvider);
   return ref.watch(requestsControllerProvider).whenData(query.apply);
 });

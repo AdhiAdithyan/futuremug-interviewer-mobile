@@ -55,7 +55,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final ok = await showConfirmDialog(
       context,
       title: 'Accept this interview?',
-      message: '${r.jobTitle}\n${Fmt.day(slot.start)}, '
+      message:
+          '${r.jobTitle}\n${Fmt.day(slot.start)}, '
           '${Fmt.timeRange(slot.start, slot.end)}\n\n'
           'The interview will be booked for you straight away.',
       confirmLabel: 'Accept',
@@ -73,7 +74,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       refreshAllInterviews(ref.invalidate);
       AppSnackbar.showInfo(context, result.message);
       final interviewId = result.interview?.interviewId;
-      context.go(
+      context.pushReplacement(
         interviewId == null
             ? AppRoutes.interviews
             : AppRoutes.interviewDetail(interviewId),
@@ -103,7 +104,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final reason = await showReasonSheet(
       context,
       title: 'Decline this request?',
-      message: 'It will be removed from your list. Other panels can still accept it.',
+      message:
+          'It will be removed from your list. Other panels can still accept it.',
       confirmLabel: 'Decline',
     );
     if (reason == null || !mounted) return;
@@ -147,14 +149,16 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         title: Text(loaded ? '' : 'Request details'),
         backgroundColor: loaded ? Colors.transparent : null,
         foregroundColor: loaded ? Colors.white : null,
-        systemOverlayStyle:
-            loaded ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: loaded
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
       ),
       body: detail.when(
         loading: () => const SkeletonList(count: 3, height: 150),
         error: (e, _) => ErrorView(
           error: e,
-          onRetry: () => ref.invalidate(requestDetailProvider(widget.requestId)),
+          onRetry: () =>
+              ref.invalidate(requestDetailProvider(widget.requestId)),
         ),
         data: (r) => _content(context, r),
       ),
@@ -174,7 +178,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
     return RefreshIndicator(
       edgeOffset: top,
-      onRefresh: () => ref.refresh(requestDetailProvider(widget.requestId).future),
+      onRefresh: () =>
+          ref.refresh(requestDetailProvider(widget.requestId).future),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -259,8 +264,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         value: r.interviewLevel == null
                             ? '—'
                             : r.totalLevels == null
-                                ? 'L${r.interviewLevel}'
-                                : 'L${r.interviewLevel}/${r.totalLevels}',
+                            ? 'L${r.interviewLevel}'
+                            : 'L${r.interviewLevel}/${r.totalLevels}',
                       ),
                     ],
                   ),
@@ -300,8 +305,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             selected: _selectedSlot == slot.startRaw,
                             onTap: slot.isSelectable && !_busy
                                 ? () => setState(
-                                      () => _selectedSlot = slot.startRaw,
-                                    )
+                                    () => _selectedSlot = slot.startRaw,
+                                  )
                                 : null,
                           ),
                         const SizedBox(height: 4),
@@ -336,7 +341,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.error,
-                side: BorderSide(color: AppColors.error.withValues(alpha: 0.35)),
+                side: BorderSide(
+                  color: AppColors.error.withValues(alpha: 0.35),
+                ),
                 minimumSize: const Size.fromHeight(54),
               ),
               onPressed: _busy ? null : () => _decline(r),
@@ -350,8 +357,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
               ),
-              onPressed:
-                  _busy || _selectedSlot == null ? null : () => _accept(r),
+              onPressed: _busy || _selectedSlot == null
+                  ? null
+                  : () => _accept(r),
               icon: _busy
                   ? const SizedBox(
                       width: 20,
@@ -377,17 +385,17 @@ class _SlotLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget dot(Color c, String label) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Wrap(
@@ -420,13 +428,13 @@ class _SlotTile extends StatelessWidget {
     final border = selected
         ? AppColors.primary
         : available
-            ? AppColors.success.withValues(alpha: 0.35)
-            : AppColors.border;
+        ? AppColors.success.withValues(alpha: 0.35)
+        : AppColors.border;
     final bg = selected
         ? AppColors.primarySoft
         : available
-            ? AppColors.surface
-            : AppColors.neutralContainer;
+        ? AppColors.surface
+        : AppColors.neutralContainer;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -451,13 +459,13 @@ class _SlotTile extends StatelessWidget {
                     selected
                         ? Icons.radio_button_checked
                         : available
-                            ? Icons.radio_button_unchecked
-                            : Icons.block,
+                        ? Icons.radio_button_unchecked
+                        : Icons.block,
                     color: selected
                         ? AppColors.primary
                         : available
-                            ? AppColors.success
-                            : AppColors.textSecondary,
+                        ? AppColors.success
+                        : AppColors.textSecondary,
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -466,17 +474,18 @@ class _SlotTile extends StatelessWidget {
                       children: [
                         Text(
                           Fmt.timeRange(slot.start, slot.end),
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: available ? null : AppColors.textSecondary,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: available
+                                    ? null
+                                    : AppColors.textSecondary,
                               ),
                         ),
                         if (slot.clash != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             slot.clash!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: AppColors.error),
                           ),
                         ] else if (!available) ...[

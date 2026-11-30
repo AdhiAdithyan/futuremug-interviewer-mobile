@@ -60,14 +60,14 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: background ?? color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(size * 0.32),
-        ),
-        child: Icon(icon, color: color, size: size * 0.5),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: background ?? color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(size * 0.32),
+    ),
+    child: Icon(icon, color: color, size: size * 0.5),
+  );
 }
 
 /// Gradient hero area used at the top of the dashboard, detail screens,
@@ -89,8 +89,9 @@ class GradientHeader extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
-        borderRadius:
-            BorderRadius.vertical(bottom: Radius.circular(bottomRadius)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(bottomRadius),
+        ),
       ),
       child: Stack(
         children: [
@@ -120,15 +121,15 @@ class _Glow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: opacity),
-          ),
-        ),
-      );
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: opacity),
+      ),
+    ),
+  );
 }
 
 /// Translucent pill for use on gradient headers.
@@ -140,30 +141,30 @@ class GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(40),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(40),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 5),
+        ],
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: Colors.white),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 /// Initials avatar with a gradient ring.
@@ -181,39 +182,46 @@ class InitialsAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        padding: const EdgeInsets.all(2.5),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: onDark
-              ? LinearGradient(colors: [
-                  Colors.white.withValues(alpha: 0.9),
-                  Colors.white.withValues(alpha: 0.4),
-                ])
-              : AppColors.primaryGradient,
+    width: size,
+    height: size,
+    padding: const EdgeInsets.all(2.5),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: onDark
+          ? LinearGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.9),
+                Colors.white.withValues(alpha: 0.4),
+              ],
+            )
+          : AppColors.primaryGradient,
+    ),
+    child: Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: onDark ? AppColors.navySoft : AppColors.primarySoft,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w800,
+          color: onDark ? Colors.white : AppColors.primary,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: onDark ? AppColors.navySoft : AppColors.primarySoft,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            initials,
-            style: TextStyle(
-              fontSize: size * 0.34,
-              fontWeight: FontWeight.w800,
-              color: onDark ? Colors.white : AppColors.primary,
-            ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Section title with an optional trailing action.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({super.key, required this.title, this.action, this.onAction});
+  const SectionTitle({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+  });
 
   final String title;
   final String? action;
@@ -221,27 +229,27 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-            ),
-            if (action != null && onAction != null)
-              TextButton(
-                onPressed: onAction,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(action!),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.arrow_forward_rounded, size: 16),
-                  ],
-                ),
-              ),
-          ],
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
         ),
-      );
+        if (action != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(action!),
+                const SizedBox(width: 2),
+                const Icon(Icons.arrow_forward_rounded, size: 16),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Sticky bottom action area with a soft top shadow.
@@ -252,25 +260,25 @@ class BottomActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x140F172A),
-              blurRadius: 24,
-              offset: Offset(0, -6),
-            ),
-          ],
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x140F172A),
+          blurRadius: 24,
+          offset: Offset(0, -6),
         ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: child,
-          ),
-        ),
-      );
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// App bar title with a small subtitle line.
@@ -282,15 +290,12 @@ class PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(title),
+      if (subtitle != null)
+        Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }

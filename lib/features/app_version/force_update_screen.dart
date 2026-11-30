@@ -41,22 +41,28 @@ class ForceUpdateScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
-                    Text('Update required', style: theme.textTheme.headlineSmall),
+                    Text(
+                      'Update required',
+                      style: theme.textTheme.headlineSmall,
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       'A newer version of Futuremug Panel is available'
                       '${info?.latestVersion != null ? ' (${info!.latestVersion})' : ''}. '
                       'Please update to continue.',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: AppColors.textSecondary),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
                     PrimaryButton(
                       label: 'Update now',
                       trailingIcon: Icons.open_in_new_rounded,
                       onPressed: () async {
-                        final ok = await LinkOpener.openExternal(info?.storeUrl);
+                        final ok = await LinkOpener.openExternal(
+                          info?.storeUrl,
+                        );
                         if (!ok && context.mounted) {
                           AppSnackbar.showError(
                             context,

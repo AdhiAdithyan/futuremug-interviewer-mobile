@@ -94,13 +94,15 @@ class InterviewRequest {
         panelAmount: JsonRead.doubleOrNull(json['panel_amount']),
         durationMinutes: JsonRead.intOrNull(json['duration_minutes']),
         jdUrl: JsonRead.stringOrNull(json['jd_url']),
-        slots: JsonRead.listOfMaps(json['slots'])
-            .map(RequestSlot.fromJson)
-            .toList(growable: false),
-        commentsToInterviewer:
-            JsonRead.stringOrNull(json['comments_to_interviewer']),
-        interviewerInstructions:
-            JsonRead.stringOrNull(json['interviewer_instructions']),
+        slots: JsonRead.listOfMaps(
+          json['slots'],
+        ).map(RequestSlot.fromJson).toList(growable: false),
+        commentsToInterviewer: JsonRead.stringOrNull(
+          json['comments_to_interviewer'],
+        ),
+        interviewerInstructions: JsonRead.stringOrNull(
+          json['interviewer_instructions'],
+        ),
         briefingVideoUrl: JsonRead.stringOrNull(json['briefing_video_url']),
         referenceUrl: JsonRead.stringOrNull(json['reference_url']),
         declined: JsonRead.boolean(json['declined']),

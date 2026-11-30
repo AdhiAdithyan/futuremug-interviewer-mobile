@@ -58,8 +58,9 @@ class EmptyState extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSecondary),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
             if (actionLabel != null && onAction != null) ...[
@@ -90,13 +91,13 @@ class SkeletonList extends StatefulWidget {
 class _SkeletonListState extends State<SkeletonList>
     with SingleTickerProviderStateMixin {
   static Widget _bar(double w, double h) => Container(
-        width: w,
-        height: h,
-        decoration: BoxDecoration(
-          color: AppColors.neutralContainer,
-          borderRadius: BorderRadius.circular(6),
-        ),
-      );
+    width: w,
+    height: h,
+    decoration: BoxDecoration(
+      color: AppColors.neutralContainer,
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -152,13 +153,12 @@ class MaxWidth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
-          child: child,
-        ),
-      );
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
+      child: child,
+    ),
+  );
 }
 
 /// Full-width banner used for "notifications are off", "not verified" etc.
@@ -191,7 +191,12 @@ class InfoBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconTile(icon: icon, color: color, size: 34, background: Colors.white),
+          IconTile(
+            icon: icon,
+            color: color,
+            size: 34,
+            background: Colors.white,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(message, style: Theme.of(context).textTheme.bodyMedium),

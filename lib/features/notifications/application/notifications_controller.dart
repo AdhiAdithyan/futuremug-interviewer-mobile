@@ -20,18 +20,18 @@ class NotificationListState {
     bool? hasMore,
     int? unread,
     bool? loadingMore,
-  }) =>
-      NotificationListState(
-        items: items ?? this.items,
-        hasMore: hasMore ?? this.hasMore,
-        unread: unread ?? this.unread,
-        loadingMore: loadingMore ?? this.loadingMore,
-      );
+  }) => NotificationListState(
+    items: items ?? this.items,
+    hasMore: hasMore ?? this.hasMore,
+    unread: unread ?? this.unread,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
 }
 
 /// Inbox feed, paged with `before_id`.
 class NotificationsController extends AsyncNotifier<NotificationListState> {
-  NotificationsRepository get _repo => ref.read(notificationsRepositoryProvider);
+  NotificationsRepository get _repo =>
+      ref.read(notificationsRepositoryProvider);
 
   @override
   Future<NotificationListState> build() async {
@@ -113,8 +113,8 @@ class NotificationsController extends AsyncNotifier<NotificationListState> {
 
 final notificationsControllerProvider =
     AsyncNotifierProvider<NotificationsController, NotificationListState>(
-  NotificationsController.new,
-);
+      NotificationsController.new,
+    );
 
 /// Badge count for the bottom navigation.
 final unreadCountProvider = Provider<int>(

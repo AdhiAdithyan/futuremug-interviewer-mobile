@@ -16,9 +16,9 @@ class NotificationsRepository {
       query: {'limit': limit, if (beforeId != null) 'before_id': beforeId},
     );
     return NotificationPage(
-      notifications: JsonRead.listOfMaps(data['notifications'])
-          .map(AppNotification.fromJson)
-          .toList(growable: false),
+      notifications: JsonRead.listOfMaps(
+        data['notifications'],
+      ).map(AppNotification.fromJson).toList(growable: false),
       hasMore: JsonRead.boolean(data['has_more']),
       unread: JsonRead.intOr(data['unread']),
     );

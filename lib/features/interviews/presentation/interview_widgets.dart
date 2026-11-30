@@ -34,38 +34,42 @@ class ConfirmationChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (interview.confirmation) {
       AttendanceAnswer.confirmed => const StatusChip(
-          label: 'Confirmed',
-          tone: ChipTone.success,
-          icon: Icons.check_circle_outline,
-        ),
+        label: 'Confirmed',
+        tone: ChipTone.success,
+        icon: Icons.check_circle_outline,
+      ),
       AttendanceAnswer.unavailable => const StatusChip(
-          label: "Can't join",
-          tone: ChipTone.danger,
-          icon: Icons.event_busy,
-        ),
+        label: "Can't join",
+        tone: ChipTone.danger,
+        icon: Icons.event_busy,
+      ),
       null when interview.canConfirm => const StatusChip(
-          label: 'Confirmation pending',
-          tone: ChipTone.warning,
-          icon: Icons.schedule,
-        ),
+        label: 'Confirmation pending',
+        tone: ChipTone.warning,
+        icon: Icons.schedule,
+      ),
       null => const SizedBox.shrink(),
     };
   }
 }
 
 class InterviewCard extends StatelessWidget {
-  const InterviewCard({super.key, required this.interview, required this.onTap});
+  const InterviewCard({
+    super.key,
+    required this.interview,
+    required this.onTap,
+  });
 
   final Interview interview;
   final VoidCallback onTap;
 
   Color get _accent => switch (interview.status) {
-        InterviewStatus.scheduled => AppColors.primary,
-        InterviewStatus.rescheduled => AppColors.warning,
-        InterviewStatus.completed => AppColors.success,
-        InterviewStatus.cancelled => AppColors.error,
-        InterviewStatus.unknown => AppColors.textMuted,
-      };
+    InterviewStatus.scheduled => AppColors.primary,
+    InterviewStatus.rescheduled => AppColors.warning,
+    InterviewStatus.completed => AppColors.success,
+    InterviewStatus.cancelled => AppColors.error,
+    InterviewStatus.unknown => AppColors.textMuted,
+  };
 
   bool get _isOpen =>
       interview.status != InterviewStatus.completed &&
@@ -110,11 +114,12 @@ class InterviewCard extends StatelessWidget {
                                     i.jobTitle,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      decoration: dimmed
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          decoration: dimmed
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
                                   ),
                                   const SizedBox(height: 4),
                                   Row(
@@ -133,9 +138,10 @@ class InterviewCard extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
-                                              color: AppColors.textSecondary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                                  color:
+                                                      AppColors.textSecondary,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                         ),
                                         const SizedBox(width: 8),
@@ -143,7 +149,9 @@ class InterviewCard extends StatelessWidget {
                                       Text(
                                         '#${i.interviewId}',
                                         style: theme.textTheme.bodySmall
-                                            ?.copyWith(color: AppColors.textMuted),
+                                            ?.copyWith(
+                                              color: AppColors.textMuted,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -179,10 +187,11 @@ class InterviewCard extends StatelessWidget {
                                   i.start == null
                                       ? 'Time not set'
                                       : i.end == null
-                                          ? Fmt.time(i.start!)
-                                          : Fmt.timeRange(i.start!, i.end!),
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                      ? Fmt.time(i.start!)
+                                      : Fmt.timeRange(i.start!, i.end!),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               if (countdown != null) countdown,
@@ -237,20 +246,20 @@ class _CountdownPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(40),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(40),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 class _DateBadge extends StatelessWidget {
@@ -262,8 +271,18 @@ class _DateBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final local = date?.toLocal();
     const months = [
-      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
-      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MAY',
+      'JUN',
+      'JUL',
+      'AUG',
+      'SEP',
+      'OCT',
+      'NOV',
+      'DEC',
     ];
     const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     final isToday = local != null && DateUtils.isSameDay(local, DateTime.now());

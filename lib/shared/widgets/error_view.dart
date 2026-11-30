@@ -46,10 +46,7 @@ class ErrorView extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Try again'),
             ),
-            if (footer != null) ...[
-              const SizedBox(height: 24),
-              footer!,
-            ],
+            if (footer != null) ...[const SizedBox(height: 24), footer!],
           ],
         ),
       ),

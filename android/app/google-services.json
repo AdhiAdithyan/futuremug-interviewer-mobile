@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "134486165533",
+    "project_id": "futuremug-5f409",
+    "storage_bucket": "futuremug-5f409.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:134486165533:android:a87beb2d815b78aa5b1ef4",
+        "android_client_info": {
+          "package_name": "com.futuremug.panel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVqGtqO8wBAvu8wP6K9gqTFHLSY-aSvjI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:134486165533:android:686f3913d91256805b1ef4",
+        "android_client_info": {
+          "package_name": "com.softland.fip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVqGtqO8wBAvu8wP6K9gqTFHLSY-aSvjI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

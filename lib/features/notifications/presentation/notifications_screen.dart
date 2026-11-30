@@ -54,11 +54,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case NotificationType.newRequest:
       case NotificationType.requestUpdated:
         if (n.requestId != null) {
-          context.go(AppRoutes.requestDetail(n.requestId!));
+          context.push(AppRoutes.requestDetail(n.requestId!));
         }
       case NotificationType.confirmAttendance:
         if (n.interviewId != null) {
-          context.go(AppRoutes.interviewDetail(n.interviewId!));
+          context.push(AppRoutes.interviewDetail(n.interviewId!));
         }
       case NotificationType.requestClosed:
       case NotificationType.unknown:
@@ -120,7 +120,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 loading: () => const SkeletonList(height: 88),
                 error: (e, _) => ErrorView(
                   error: e,
-                  onRetry: () => ref.invalidate(notificationsControllerProvider),
+                  onRetry: () =>
+                      ref.invalidate(notificationsControllerProvider),
                 ),
                 data: (state) {
                   final items = _unreadOnly
@@ -138,7 +139,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             title: _unreadOnly
                                 ? 'You are all caught up'
                                 : 'No notifications yet',
-                            message: 'New requests, new times and attendance '
+                            message:
+                                'New requests, new times and attendance '
                                 'reminders will appear here.',
                           ),
                         ],
@@ -198,10 +200,15 @@ class _NotificationTile extends StatelessWidget {
     final theme = Theme.of(context);
     final n = notification;
     final (icon, color) = switch (n.type) {
-      NotificationType.newRequest => (Icons.assignment_outlined, AppColors.primary),
+      NotificationType.newRequest => (
+        Icons.assignment_outlined,
+        AppColors.primary,
+      ),
       NotificationType.requestUpdated => (Icons.update, AppColors.warning),
-      NotificationType.confirmAttendance =>
-        (Icons.how_to_reg_outlined, AppColors.success),
+      NotificationType.confirmAttendance => (
+        Icons.how_to_reg_outlined,
+        AppColors.success,
+      ),
       _ => (Icons.notifications_outlined, AppColors.textSecondary),
     };
 
@@ -238,8 +245,9 @@ class _NotificationTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight:
-                                n.read ? FontWeight.w600 : FontWeight.w800,
+                            fontWeight: n.read
+                                ? FontWeight.w600
+                                : FontWeight.w800,
                             height: 1.3,
                           ),
                         ),
@@ -281,8 +289,9 @@ class _NotificationTile extends StatelessWidget {
                             Fmt.ago(n.createdAt!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: AppColors.textMuted),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
                       ],

@@ -99,8 +99,9 @@ class MockApiInterceptor extends Interceptor {
       return {
         'panel': _panel,
         'open_requests': _requests.length,
-        'unread_notifications':
-            _notifications.where((n) => n['read'] != true).length,
+        'unread_notifications': _notifications
+            .where((n) => n['read'] != true)
+            .length,
         'push_enabled': _pushEnabled,
       };
     }
@@ -110,18 +111,18 @@ class MockApiInterceptor extends Interceptor {
     }
     if (method == 'GET' && path == '/requests') {
       return {
-        'requests': [
-          for (final r in _requests) _listShape(r),
-        ],
+        'requests': [for (final r in _requests) _listShape(r)],
       };
     }
 
-    final requestMatch = RegExp(r'^/requests/(\d+)(/accept|/decline)?$')
-        .firstMatch(path);
+    final requestMatch = RegExp(
+      r'^/requests/(\d+)(/accept|/decline)?$',
+    ).firstMatch(path);
     if (requestMatch != null) {
       final id = int.parse(requestMatch.group(1)!);
       final action = requestMatch.group(2);
-      if (action == null && method == 'GET') return {'request': _findRequest(id)};
+      if (action == null && method == 'GET')
+        return {'request': _findRequest(id)};
       if (action == '/accept' && method == 'POST') return _accept(id, body);
       if (action == '/decline' && method == 'POST') {
         _findRequest(id);
@@ -132,8 +133,9 @@ class MockApiInterceptor extends Interceptor {
 
     if (method == 'GET' && path == '/interviews') return _interviewList(query);
 
-    final interviewMatch =
-        RegExp(r'^/interviews/(\d+)(/confirm)?$').firstMatch(path);
+    final interviewMatch = RegExp(
+      r'^/interviews/(\d+)(/confirm)?$',
+    ).firstMatch(path);
     if (interviewMatch != null) {
       final id = int.parse(interviewMatch.group(1)!);
       final interview = _findInterview(id);
@@ -181,9 +183,7 @@ class MockApiInterceptor extends Interceptor {
       for (final n in _notifications) {
         if (all || ids.contains(n['id'])) n['read'] = true;
       }
-      return {
-        'unread': _notifications.where((n) => n['read'] != true).length,
-      };
+      return {'unread': _notifications.where((n) => n['read'] != true).length};
     }
 
     throw const _MockError(404, 'not_found', 'Not found.');
@@ -195,7 +195,11 @@ class MockApiInterceptor extends Interceptor {
     final email = '${body['email'] ?? ''}'.trim();
     final password = '${body['password'] ?? ''}';
     if (email.isEmpty || password.isEmpty || body['device_id'] == null) {
-      throw const _MockError(422, 'validation', 'Enter your email and password.');
+      throw const _MockError(
+        422,
+        'validation',
+        'Enter your email and password.',
+      );
     }
     if (password == 'wrong') {
       throw const _MockError(
@@ -204,7 +208,10 @@ class MockApiInterceptor extends Interceptor {
         'Incorrect email or password.',
       );
     }
-    return {..._tokens(), 'panel': {..._panel, 'email': email}};
+    return {
+      ..._tokens(),
+      'panel': {..._panel, 'email': email},
+    };
   }
 
   Map<String, dynamic> _tokens() {
@@ -240,10 +247,18 @@ class MockApiInterceptor extends Interceptor {
     final slots = (request['slots'] as List).cast<Map<String, dynamic>>();
     final slot = slots.where((s) => s['start'] == slotStart).firstOrNull;
     if (slot == null) {
-      throw const _MockError(422, 'invalid_slot', 'Please pick one of the listed times.');
+      throw const _MockError(
+        422,
+        'invalid_slot',
+        'Please pick one of the listed times.',
+      );
     }
     if (slot['available'] != true) {
-      throw _MockError(409, 'slot_clash', '${slot['clash'] ?? 'This time clashes with another interview.'}');
+      throw _MockError(
+        409,
+        'slot_clash',
+        '${slot['clash'] ?? 'This time clashes with another interview.'}',
+      );
     }
     _requests.removeWhere((r) => r['request_id'] == id);
     final interview = _interview(
@@ -270,17 +285,21 @@ class MockApiInterceptor extends Interceptor {
       final start = DateTime.parse(i['start'] as String).toLocal();
       return switch (filter) {
         'completed' => i['status'] == 'C',
-        'today' => !start.isBefore(today) &&
-            start.isBefore(today.add(const Duration(days: 1))),
-        _ => i['status'] != 'C' &&
-            start.isAfter(now.subtract(const Duration(hours: 2))),
+        'today' =>
+          !start.isBefore(today) &&
+              start.isBefore(today.add(const Duration(days: 1))),
+        _ =>
+          i['status'] != 'C' &&
+              start.isAfter(now.subtract(const Duration(hours: 2))),
       };
     }
 
     final all = _interviews.where(matches).toList()
-      ..sort((a, b) => filter == 'completed'
-          ? (b['start'] as String).compareTo(a['start'] as String)
-          : (a['start'] as String).compareTo(b['start'] as String));
+      ..sort(
+        (a, b) => filter == 'completed'
+            ? (b['start'] as String).compareTo(a['start'] as String)
+            : (a['start'] as String).compareTo(b['start'] as String),
+      );
     const perPage = 20;
     final items = all.skip((page - 1) * perPage).take(perPage).map((i) {
       final copy = Map<String, dynamic>.from(i);
@@ -317,27 +336,31 @@ class MockApiInterceptor extends Interceptor {
   Map<String, dynamic> _findInterview(int id) {
     final i = _interviews.where((i) => i['interview_id'] == id).firstOrNull;
     if (i == null) {
-      throw const _MockError(404, 'not_found', 'This interview is not available.');
+      throw const _MockError(
+        404,
+        'not_found',
+        'This interview is not available.',
+      );
     }
     return i;
   }
 
   Map<String, dynamic> _listShape(Map<String, dynamic> r) => {
-        for (final e in r.entries)
-          if (!const {
-            'comments_to_interviewer',
-            'interviewer_instructions',
-            'briefing_video_url',
-            'reference_url',
-            'declined',
-          }.contains(e.key))
-            e.key: e.key == 'slots'
-                ? [
-                    for (final s in (e.value as List).cast<Map<String, dynamic>>())
-                      {'start': s['start'], 'end': s['end']},
-                  ]
-                : e.value,
-      };
+    for (final e in r.entries)
+      if (!const {
+        'comments_to_interviewer',
+        'interviewer_instructions',
+        'briefing_video_url',
+        'reference_url',
+        'declined',
+      }.contains(e.key))
+        e.key: e.key == 'slots'
+            ? [
+                for (final s in (e.value as List).cast<Map<String, dynamic>>())
+                  {'start': s['start'], 'end': s['end']},
+              ]
+            : e.value,
+  };
 
   // ------------------------------------------------------------------ seed
 
@@ -349,50 +372,125 @@ class MockApiInterceptor extends Interceptor {
     }
 
     _requests.addAll([
-      _request(41, 101, 'Java Developer', 'Ravi Kumar', 'open', 'primary',
-          '3-6 years', 750, 60, [
-        _slot(at(1, 15), 60, available: false,
-            clash: 'You have an interview at 03:00 PM - 04:00 PM'),
-        _slot(at(1, 17), 60),
-        _slot(at(2, 11), 60),
-      ], received: now.subtract(const Duration(minutes: 5))),
-      _request(42, 102, 'Flutter Developer', 'Meera Nair', 'open', 'secondary',
-          '2-4 years', 600, 45, [
-        _slot(at(1, 10), 45),
-        _slot(at(1, 12, 30), 45),
-      ], received: now.subtract(const Duration(hours: 1))),
-      _request(43, 103, 'Data Analyst', 'Suresh Babu', 'reschedule', 'primary',
-          '5-8 years', 900, 60, [
-        _slot(at(3, 16), 60),
-      ], received: now.subtract(const Duration(hours: 3))),
+      _request(
+        41,
+        101,
+        'Java Developer',
+        'Ravi Kumar',
+        'open',
+        'primary',
+        '3-6 years',
+        750,
+        60,
+        [
+          _slot(
+            at(1, 15),
+            60,
+            available: false,
+            clash: 'You have an interview at 03:00 PM - 04:00 PM',
+          ),
+          _slot(at(1, 17), 60),
+          _slot(at(2, 11), 60),
+        ],
+        received: now.subtract(const Duration(minutes: 5)),
+      ),
+      _request(
+        42,
+        102,
+        'Flutter Developer',
+        'Meera Nair',
+        'open',
+        'secondary',
+        '2-4 years',
+        600,
+        45,
+        [_slot(at(1, 10), 45), _slot(at(1, 12, 30), 45)],
+        received: now.subtract(const Duration(hours: 1)),
+      ),
+      _request(
+        43,
+        103,
+        'Data Analyst',
+        'Suresh Babu',
+        'reschedule',
+        'primary',
+        '5-8 years',
+        900,
+        60,
+        [_slot(at(3, 16), 60)],
+        received: now.subtract(const Duration(hours: 3)),
+      ),
     ]);
 
     _interviews.addAll([
-      _interview(id: 90, job: 'Android Developer', candidate: 'Rahul Menon',
-          start: now.add(const Duration(minutes: 25)), minutes: 60, amount: 750,
-          canConfirm: true),
-      _interview(id: 91, job: 'React Developer', candidate: 'Divya S',
-          start: at(2, 14), minutes: 60, amount: 650,
-          confirmation: 'confirmed'),
-      _interview(id: 80, job: 'QA Engineer', candidate: 'Kiran Raj',
-          start: at(-3, 11), minutes: 45, amount: 500, status: 'C',
-          canConfirm: false),
-      _interview(id: 81, job: 'Python Developer', candidate: 'Asha Thomas',
-          start: at(-6, 15), minutes: 60, amount: 750, status: 'C',
-          canConfirm: false),
+      _interview(
+        id: 90,
+        job: 'Android Developer',
+        candidate: 'Rahul Menon',
+        start: now.add(const Duration(minutes: 25)),
+        minutes: 60,
+        amount: 750,
+        canConfirm: true,
+      ),
+      _interview(
+        id: 91,
+        job: 'React Developer',
+        candidate: 'Divya S',
+        start: at(2, 14),
+        minutes: 60,
+        amount: 650,
+        confirmation: 'confirmed',
+      ),
+      _interview(
+        id: 80,
+        job: 'QA Engineer',
+        candidate: 'Kiran Raj',
+        start: at(-3, 11),
+        minutes: 45,
+        amount: 500,
+        status: 'C',
+        canConfirm: false,
+      ),
+      _interview(
+        id: 81,
+        job: 'Python Developer',
+        candidate: 'Asha Thomas',
+        start: at(-6, 15),
+        minutes: 60,
+        amount: 750,
+        status: 'C',
+        canConfirm: false,
+      ),
     ]);
 
     _notifications.addAll([
-      _notification(320, 'new_request', 'New interview request',
-          'Java Developer · ${_short(at(1, 15))} (+2 more).',
-          now.subtract(const Duration(minutes: 5)), requestId: 41, interviewId: 101),
-      _notification(319, 'confirm_attendance', 'Confirm your interview',
-          'Android Developer starts in 30 minutes. Tap to confirm.',
-          now.subtract(const Duration(minutes: 5)), interviewId: 90),
-      _notification(318, 'request_updated', 'New time offered',
-          'Data Analyst · ${_short(at(3, 16))}.',
-          now.subtract(const Duration(hours: 3)), requestId: 43, interviewId: 103,
-          read: true),
+      _notification(
+        320,
+        'new_request',
+        'New interview request',
+        'Java Developer · ${_short(at(1, 15))} (+2 more).',
+        now.subtract(const Duration(minutes: 5)),
+        requestId: 41,
+        interviewId: 101,
+      ),
+      _notification(
+        319,
+        'confirm_attendance',
+        'Confirm your interview',
+        'Android Developer starts in 30 minutes. Tap to confirm.',
+        now.subtract(const Duration(minutes: 5)),
+        interviewId: 90,
+      ),
+      _notification(
+        318,
+        'request_updated',
+        'New time offered',
+        'Data Analyst · ${_short(at(3, 16))}.',
+        now.subtract(const Duration(hours: 3)),
+        requestId: 43,
+        interviewId: 103,
+        read: true,
+      ),
     ]);
   }
 
@@ -408,41 +506,39 @@ class MockApiInterceptor extends Interceptor {
     int minutes,
     List<Map<String, dynamic>> slots, {
     required DateTime received,
-  }) =>
-      {
-        'request_id': id,
-        'request_type': type,
-        'tier': tier,
-        'received_at': _iso(received),
-        'interview_id': interviewId,
-        'job_title': job,
-        'candidate_name': candidate,
-        'interview_level': 1,
-        'total_levels': 2,
-        'experience': experience,
-        'panel_amount': amount,
-        'duration_minutes': minutes,
-        'jd_url': 'https://newdev.futuremug.com/job/sample',
-        'slots': slots,
-        'comments_to_interviewer': 'Focus on fundamentals and problem solving.',
-        'interviewer_instructions': 'Ask 2 coding questions.',
-        'briefing_video_url': null,
-        'reference_url': null,
-        'declined': false,
-      };
+  }) => {
+    'request_id': id,
+    'request_type': type,
+    'tier': tier,
+    'received_at': _iso(received),
+    'interview_id': interviewId,
+    'job_title': job,
+    'candidate_name': candidate,
+    'interview_level': 1,
+    'total_levels': 2,
+    'experience': experience,
+    'panel_amount': amount,
+    'duration_minutes': minutes,
+    'jd_url': 'https://newdev.futuremug.com/job/sample',
+    'slots': slots,
+    'comments_to_interviewer': 'Focus on fundamentals and problem solving.',
+    'interviewer_instructions': 'Ask 2 coding questions.',
+    'briefing_video_url': null,
+    'reference_url': null,
+    'declined': false,
+  };
 
   Map<String, dynamic> _slot(
     DateTime start,
     int minutes, {
     bool available = true,
     String? clash,
-  }) =>
-      {
-        'start': _iso(start),
-        'end': _iso(start.add(Duration(minutes: minutes))),
-        'available': available,
-        'clash': clash,
-      };
+  }) => {
+    'start': _iso(start),
+    'end': _iso(start.add(Duration(minutes: minutes))),
+    'available': available,
+    'clash': clash,
+  };
 
   Map<String, dynamic> _interview({
     required int id,
@@ -454,33 +550,32 @@ class MockApiInterceptor extends Interceptor {
     String status = 'S',
     String? confirmation,
     bool canConfirm = true,
-  }) =>
-      {
-        'interview_id': id,
-        'status': status,
-        'status_label': switch (status) {
-          'C' => 'Completed',
-          'CA' => 'Cancelled',
-          'RS1' || 'RS2' => 'Rescheduled',
-          _ => 'Scheduled',
-        },
-        'job_title': job,
-        'candidate_name': candidate,
-        'interview_level': 1,
-        'start': _iso(start),
-        'end': _iso(start.add(Duration(minutes: minutes))),
-        'panel_amount': amount,
-        'join_url': status == 'S'
-            ? 'https://newdev.futuremug.com/interview_futuremug/sample'
-            : null,
-        'jd_url': 'https://newdev.futuremug.com/job/sample',
-        'confirmation': confirmation,
-        'can_confirm': canConfirm,
-        'comments_to_interviewer': 'Focus on architecture.',
-        'interviewer_instructions': 'Ask 2 coding questions.',
-        'briefing_video_url': null,
-        'reference_url': null,
-      };
+  }) => {
+    'interview_id': id,
+    'status': status,
+    'status_label': switch (status) {
+      'C' => 'Completed',
+      'CA' => 'Cancelled',
+      'RS1' || 'RS2' => 'Rescheduled',
+      _ => 'Scheduled',
+    },
+    'job_title': job,
+    'candidate_name': candidate,
+    'interview_level': 1,
+    'start': _iso(start),
+    'end': _iso(start.add(Duration(minutes: minutes))),
+    'panel_amount': amount,
+    'join_url': status == 'S'
+        ? 'https://newdev.futuremug.com/interview_futuremug/sample'
+        : null,
+    'jd_url': 'https://newdev.futuremug.com/job/sample',
+    'confirmation': confirmation,
+    'can_confirm': canConfirm,
+    'comments_to_interviewer': 'Focus on architecture.',
+    'interviewer_instructions': 'Ask 2 coding questions.',
+    'briefing_video_url': null,
+    'reference_url': null,
+  };
 
   Map<String, dynamic> _notification(
     int id,
@@ -491,23 +586,22 @@ class MockApiInterceptor extends Interceptor {
     int? requestId,
     int? interviewId,
     bool read = false,
-  }) =>
-      {
-        'id': id,
-        'type': type,
-        'title': title,
-        'body': body,
-        'data': {
-          'type': type,
-          if (requestId != null) 'request_id': requestId,
-          if (interviewId != null) 'interview_id': interviewId,
-          'notification_id': id,
-        },
-        'interview_id': interviewId,
-        'request_id': requestId,
-        'created_at': _iso(created),
-        'read': read,
-      };
+  }) => {
+    'id': id,
+    'type': type,
+    'title': title,
+    'body': body,
+    'data': {
+      'type': type,
+      if (requestId != null) 'request_id': requestId,
+      if (interviewId != null) 'interview_id': interviewId,
+      'notification_id': id,
+    },
+    'interview_id': interviewId,
+    'request_id': requestId,
+    'created_at': _iso(created),
+    'read': read,
+  };
 
   /// ISO 8601 in India time, as the API sends.
   static String _iso(DateTime local) {

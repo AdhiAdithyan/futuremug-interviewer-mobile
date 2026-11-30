@@ -17,13 +17,13 @@ class StatusChip extends StatelessWidget {
   final IconData? icon;
 
   (Color, Color) get _colors => switch (tone) {
-        ChipTone.info => (AppColors.info, AppColors.infoContainer),
-        ChipTone.success => (AppColors.success, AppColors.successContainer),
-        ChipTone.warning => (AppColors.warningDark, AppColors.warningContainer),
-        ChipTone.danger => (AppColors.error, AppColors.errorContainer),
-        ChipTone.primary => (AppColors.primary, AppColors.primaryContainer),
-        ChipTone.neutral => (AppColors.textSecondary, AppColors.neutralContainer),
-      };
+    ChipTone.info => (AppColors.info, AppColors.infoContainer),
+    ChipTone.success => (AppColors.success, AppColors.successContainer),
+    ChipTone.warning => (AppColors.warningDark, AppColors.warningContainer),
+    ChipTone.danger => (AppColors.error, AppColors.errorContainer),
+    ChipTone.primary => (AppColors.primary, AppColors.primaryContainer),
+    ChipTone.neutral => (AppColors.textSecondary, AppColors.neutralContainer),
+  };
 
   @override
   Widget build(BuildContext context) {
