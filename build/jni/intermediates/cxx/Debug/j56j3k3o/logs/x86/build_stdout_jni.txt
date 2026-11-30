@@ -1,2 +1,0 @@
-ninja: Entering directory `/Users/silmac-021/.pub-cache/hosted/pub.dev/jni-1.2.1/android/.cxx/Debug/j56j3k3o/x86'
-ninja: no work to do.
