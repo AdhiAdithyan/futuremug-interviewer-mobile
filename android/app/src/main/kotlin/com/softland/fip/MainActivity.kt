@@ -1,4 +1,4 @@
-package com.futuremug.futuremug_interviewer
+package com.softland.fip
 
 import io.flutter.embedding.android.FlutterActivity
 
