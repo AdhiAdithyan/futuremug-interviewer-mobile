@@ -21,8 +21,9 @@ class RequestListScreen extends ConsumerWidget {
     try {
       await ref.read(requestsControllerProvider.notifier).refresh();
     } on Object catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         AppSnackbar.showError(context, AppSnackbar.messageOf(e));
+      }
     }
   }
 

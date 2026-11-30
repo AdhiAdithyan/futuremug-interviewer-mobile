@@ -182,7 +182,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 : '${device.appVersion} · $env',
                           ),
                           const _TileDivider(),
-                          _SettingsRow(
+                          const _SettingsRow(
                             icon: Icons.support_agent_rounded,
                             color: AppColors.violet,
                             title: 'Need help?',

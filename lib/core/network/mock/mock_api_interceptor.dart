@@ -121,8 +121,9 @@ class MockApiInterceptor extends Interceptor {
     if (requestMatch != null) {
       final id = int.parse(requestMatch.group(1)!);
       final action = requestMatch.group(2);
-      if (action == null && method == 'GET')
+      if (action == null && method == 'GET') {
         return {'request': _findRequest(id)};
+      }
       if (action == '/accept' && method == 'POST') return _accept(id, body);
       if (action == '/decline' && method == 'POST') {
         _findRequest(id);
