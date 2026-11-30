@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:futuremug_interviewer/core/logging/app_logger.dart';
@@ -97,6 +98,12 @@ class PushService {
       FirebaseMessaging.onMessageOpenedApp.listen(
         (m) => _emit(m.data, opened: true),
       );
+      if (kDebugMode) {
+        // Lets developers send a test push from the Firebase console.
+        unawaited(
+          currentToken().then((t) => debugPrint('[push] FCM token: $t')),
+        );
+      }
 
       final initial = await messaging.getInitialMessage();
       if (initial != null) {
@@ -116,8 +123,19 @@ class PushService {
     if (!enabled) return null;
     try {
       if (Platform.isIOS) {
-        // The APNs token must exist before FCM can issue one.
-        await FirebaseMessaging.instance.getAPNSToken();
+        // The APNs token must exist before FCM can issue one, and it arrives
+        // asynchronously after launch, so wait briefly for it.
+        String? apns;
+        for (var i = 0; i < 20 && apns == null; i++) {
+          apns = await FirebaseMessaging.instance.getAPNSToken();
+          if (apns == null) {
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+          }
+        }
+        if (apns == null) {
+          AppLogger.warning('No APNs token after 10s; push is unavailable');
+          return null;
+        }
       }
       return await FirebaseMessaging.instance.getToken();
     } on Object catch (error) {

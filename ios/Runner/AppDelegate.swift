@@ -7,6 +7,10 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Plugins register after launch with the implicit engine, so
+    // firebase_messaging misses didFinishLaunching, where it would normally
+    // do this. Without it no APNs token arrives and FCM can't issue one.
+    application.registerForRemoteNotifications()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
