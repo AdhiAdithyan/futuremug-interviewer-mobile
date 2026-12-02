@@ -45,11 +45,10 @@ class AppConfig {
   bool get isMock => environment == AppEnvironment.mock;
   bool get isProduction => environment == AppEnvironment.prod;
 
-  // Panel App API v1 (28 Nov 2026). Production URL is not published yet:
-  // pass --dart-define=API_BASE_URL=... once futuremug shares it.
+  // Panel App API v1 (28 Nov 2026).
   static String _defaultBaseUrl(AppEnvironment env) => switch (env) {
     AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
-    AppEnvironment.prod => 'https://newdev.futuremug.com/v1/api/panel',
+    AppEnvironment.prod => 'https://futuremug.co.in/v1/api/panel',
     AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
   };
 }
