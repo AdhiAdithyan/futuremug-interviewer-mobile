@@ -243,6 +243,28 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       ],
                     ),
                   ],
+                  if (r.candidateExperience != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.work_history_outlined,
+                          size: 18,
+                          color: Colors.white.withValues(alpha: 0.75),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Candidate experience: ${r.candidateExperience}',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(
                     children: [

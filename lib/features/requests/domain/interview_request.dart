@@ -68,6 +68,7 @@ class InterviewRequest {
     required this.interviewLevel,
     required this.totalLevels,
     required this.experience,
+    this.candidateExperience,
     required this.panelAmount,
     required this.durationMinutes,
     required this.slots,
@@ -91,6 +92,9 @@ class InterviewRequest {
         interviewLevel: JsonRead.intOrNull(json['interview_level']),
         totalLevels: JsonRead.intOrNull(json['total_levels']),
         experience: JsonRead.stringOrNull(json['experience']),
+        candidateExperience: JsonRead.stringOrNull(
+          json['candidate_experience'],
+        ),
         panelAmount: JsonRead.doubleOrNull(json['panel_amount']),
         durationMinutes: JsonRead.intOrNull(json['duration_minutes']),
         jdUrl: JsonRead.stringOrNull(json['jd_url']),
@@ -118,6 +122,10 @@ class InterviewRequest {
   final int? interviewLevel;
   final int? totalLevels;
   final String? experience;
+
+  /// The candidate's own experience (`candidate_experience`, API v1.2);
+  /// [experience] is the range the job asks for.
+  final String? candidateExperience;
   final double? panelAmount;
   final int? durationMinutes;
   final String? jdUrl;

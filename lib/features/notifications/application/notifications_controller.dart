@@ -28,7 +28,7 @@ class NotificationListState {
   );
 }
 
-/// Inbox feed, paged with `before_id`.
+/// Inbox feed, paged with `before`.
 class NotificationsController extends AsyncNotifier<NotificationListState> {
   NotificationsRepository get _repo =>
       ref.read(notificationsRepositoryProvider);

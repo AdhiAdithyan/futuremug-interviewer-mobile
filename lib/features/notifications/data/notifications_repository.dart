@@ -9,11 +9,12 @@ class NotificationsRepository {
 
   final ApiClient _api;
 
-  /// Newest first. Pass the last id you have as [beforeId] for the next page.
+  /// Newest first. Pass the last id you have as [beforeId] (sent as the
+  /// `before` query parameter) for the next page.
   Future<NotificationPage> list({int limit = 20, int? beforeId}) async {
     final data = await _api.get(
       '/notifications',
-      query: {'limit': limit, if (beforeId != null) 'before_id': beforeId},
+      query: {'limit': limit, if (beforeId != null) 'before': beforeId},
     );
     return NotificationPage(
       notifications: JsonRead.listOfMaps(

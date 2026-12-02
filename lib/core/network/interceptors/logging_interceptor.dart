@@ -10,10 +10,14 @@ class LoggingInterceptor extends Interceptor {
     'fcm_token',
   };
 
+  /// Header names are case-insensitive, so compare in lower case.
+  static const _redactedHeaders = {'authorization', 'x-panel-token'};
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     AppLogger.debug(
-      '→ ${options.method} ${options.path} ${_redact(options.data)}',
+      '→ ${options.method} ${options.path} ${_redact(options.data)} '
+      'headers: ${redactHeaders(options.headers)}',
     );
     handler.next(options);
   }
@@ -38,6 +42,14 @@ class LoggingInterceptor extends Interceptor {
     );
     handler.next(err);
   }
+
+  /// Headers with token values replaced by `***`.
+  static Map<String, dynamic> redactHeaders(Map<String, dynamic> headers) => {
+    for (final entry in headers.entries)
+      entry.key: _redactedHeaders.contains(entry.key.toLowerCase())
+          ? '***'
+          : entry.value,
+  };
 
   static Object? _redact(Object? data) {
     if (data is! Map) return data;

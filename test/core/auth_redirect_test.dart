@@ -18,19 +18,21 @@ String? go(
   bool startup = true,
   bool force = false,
   AuthState auth = const Authenticated(_panel),
-}) =>
-    resolveRedirect(
-      startupDone: startup,
-      forceUpdate: force,
-      auth: auth,
-      location: location,
-    );
+}) => resolveRedirect(
+  startupDone: startup,
+  forceUpdate: force,
+  auth: auth,
+  location: location,
+);
 
 void main() {
   test('splash until start-up finishes', () {
     expect(go(AppRoutes.dashboard, startup: false), AppRoutes.splash);
     expect(go(AppRoutes.splash, startup: false), isNull);
-    expect(go(AppRoutes.dashboard, auth: const AuthUnknown()), AppRoutes.splash);
+    expect(
+      go(AppRoutes.dashboard, auth: const AuthUnknown()),
+      AppRoutes.splash,
+    );
   });
 
   test('force update blocks everything', () {

@@ -167,7 +167,7 @@ class MockApiInterceptor extends Interceptor {
 
     if (method == 'GET' && path == '/notifications') {
       final limit = int.tryParse('${query['limit'] ?? 20}') ?? 20;
-      final before = int.tryParse('${query['before_id'] ?? ''}');
+      final before = int.tryParse('${query['before'] ?? ''}');
       final items = _notifications
           .where((n) => before == null || (n['id'] as int) < before)
           .toList();
@@ -393,6 +393,7 @@ class MockApiInterceptor extends Interceptor {
           _slot(at(1, 17), 60),
           _slot(at(2, 11), 60),
         ],
+        candidateExperience: '4 years',
         received: now.subtract(const Duration(minutes: 5)),
       ),
       _request(
@@ -406,6 +407,7 @@ class MockApiInterceptor extends Interceptor {
         600,
         45,
         [_slot(at(1, 10), 45), _slot(at(1, 12, 30), 45)],
+        candidateExperience: '3 years',
         received: now.subtract(const Duration(hours: 1)),
       ),
       _request(
@@ -419,6 +421,7 @@ class MockApiInterceptor extends Interceptor {
         900,
         60,
         [_slot(at(3, 16), 60)],
+        candidateExperience: '6 years',
         received: now.subtract(const Duration(hours: 3)),
       ),
     ]);
@@ -507,6 +510,7 @@ class MockApiInterceptor extends Interceptor {
     int minutes,
     List<Map<String, dynamic>> slots, {
     required DateTime received,
+    String? candidateExperience,
   }) => {
     'request_id': id,
     'request_type': type,
@@ -518,6 +522,7 @@ class MockApiInterceptor extends Interceptor {
     'interview_level': 1,
     'total_levels': 2,
     'experience': experience,
+    'candidate_experience': candidateExperience,
     'panel_amount': amount,
     'duration_minutes': minutes,
     'jd_url': 'https://newdev.futuremug.com/job/sample',
