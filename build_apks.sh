@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Builds signed release APKs for QA (staging) and LIVE (production).
-# The version comes from pubspec.yaml; signing comes from android/key.properties.
+# Builds signed release APKs for the qa (staging) and live (production)
+# flavors. Both flavors share applicationId com.softland.fip, so a device holds
+# only one of them at a time. The flavor picks the backend (see app_config.dart);
+# the version comes from pubspec.yaml; signing comes from android/key.properties.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -14,23 +16,15 @@ if [ ! -f android/key.properties ]; then
   exit 1
 fi
 
-build_env() {
-  local env=$1 label=$2 api=$3
+for flavor in qa live; do
   echo "=========================================="
-  echo " Building ${label} APK (${env}) v${VERSION_NAME}"
-  echo " API: ${api}"
+  echo " Building ${flavor} APK v${VERSION_NAME}"
   echo "=========================================="
-  flutter build apk --release --dart-define=APP_ENV="${env}"
-  cp "${OUT_DIR}/app-release.apk" "${OUT_DIR}/${BASE}_$(echo "$label" | tr '[:upper:]' '[:lower:]').apk"
+  flutter build apk --release --flavor "${flavor}"
   echo ""
-}
-
-build_env staging QA   https://newdev.futuremug.com/v1/api/panel
-build_env prod    LIVE https://futuremug.co.in/v1/api/panel
+done
 
 echo "=========================================="
 echo " Success! Both APKs are ready in ${OUT_DIR}/"
-echo "   - ${BASE}_qa.apk"
-echo "   - ${BASE}_live.apk"
 echo "=========================================="
 ls -lh "${OUT_DIR}/${BASE}_qa.apk" "${OUT_DIR}/${BASE}_live.apk"
