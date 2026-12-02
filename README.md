@@ -12,16 +12,33 @@ Stack: Flutter · Riverpod · go_router · Dio · flutter_secure_storage · Fire
 
 ```bash
 flutter pub get
-flutter run                                   # staging (default): https://newdev.futuremug.com/v1/api/panel
-flutter run --dart-define=APP_ENV=mock        # mock API (no backend needed)
-flutter run --dart-define=APP_ENV=prod --dart-define=API_BASE_URL=https://...
+flutter run --flavor qa                                  # staging: https://newdev.futuremug.com/v1/api/panel
+flutter run --flavor live                                # prod: https://futuremug.co.in/v1/api/panel
+flutter run --flavor qa --dart-define=APP_ENV=mock       # mock API (no backend needed)
 ```
+
+Android has two flavors, `qa` and `live`, and `--flavor` is required. Both keep
+the app ID `com.softland.fip`, so only one can be installed on a device at a
+time; the QA build shows as **Futuremug Panel QA** on the launcher.
+`APP_ENV` (and `API_BASE_URL`) override the backend the flavor picks.
 
 | `APP_ENV` | Backend |
 | --- | --- |
 | `mock` | In-app fake of API v1. A **MOCK** banner shows in the corner. Push is off. |
-| `staging` (default) | `https://newdev.futuremug.com/v1/api/panel` |
-| `prod` | Pass `API_BASE_URL` (futuremug hasn't published the production URL yet). |
+| `staging` (`qa` flavor) | `https://newdev.futuremug.com/v1/api/panel` |
+| `prod` (`live` flavor) | `https://futuremug.co.in/v1/api/panel` (or override with `API_BASE_URL`) |
+
+### Building QA and LIVE APKs
+
+To build release APKs for both QA and LIVE environments simultaneously, run the included script:
+
+```bash
+./build_apks.sh
+```
+
+Or build them manually:
+- **QA APK**: `flutter build apk --release --flavor qa` → `FuturemugPanel_v<version>_qa.apk`
+- **LIVE APK**: `flutter build apk --release --flavor live` → `FuturemugPanel_v<version>_live.apk`
 
 ### Mock mode try-outs
 

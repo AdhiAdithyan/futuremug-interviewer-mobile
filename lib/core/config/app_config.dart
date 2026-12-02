@@ -1,10 +1,12 @@
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Which backend the app talks to. Chosen at build time:
+/// Which backend the app talks to. Chosen at build time by the Android
+/// flavor (`--flavor qa` is staging, `--flavor live` is prod), or explicitly:
 ///
-///   flutter run --dart-define=APP_ENV=mock
+///   flutter run --flavor qa --dart-define=APP_ENV=mock
 ///
-/// `staging` is the default. `mock` answers every request from in-app
+/// `APP_ENV` wins over the flavor. `mock` answers every request from in-app
 /// fixtures, so the app runs without a backend or Firebase files.
 enum AppEnvironment { mock, staging, prod }
 
@@ -19,8 +21,11 @@ class AppConfig {
   });
 
   factory AppConfig.fromEnvironment() {
-    const envName = String.fromEnvironment('APP_ENV', defaultValue: 'staging');
+    const explicitEnv = String.fromEnvironment('APP_ENV');
     const overrideUrl = String.fromEnvironment('API_BASE_URL');
+    final envName = explicitEnv.isNotEmpty
+        ? explicitEnv
+        : environmentForFlavor(appFlavor).name;
     final environment = AppEnvironment.values.firstWhere(
       (e) => e.name == envName,
       orElse: () => AppEnvironment.staging,
@@ -32,6 +37,14 @@ class AppConfig {
           : _defaultBaseUrl(environment),
     );
   }
+
+  /// The backend for a build flavor: `qa` talks to staging, `live` to
+  /// production. No flavor (or an unknown one) means staging.
+  static AppEnvironment environmentForFlavor(String? flavor) =>
+      switch (flavor) {
+        'live' => AppEnvironment.prod,
+        _ => AppEnvironment.staging,
+      };
 
   final AppEnvironment environment;
   final String baseUrl;
@@ -45,11 +58,13 @@ class AppConfig {
   bool get isMock => environment == AppEnvironment.mock;
   bool get isProduction => environment == AppEnvironment.prod;
 
-  // Panel App API v1 (28 Nov 2026). Production URL is not published yet:
-  // pass --dart-define=API_BASE_URL=... once futuremug shares it.
+  /// Every build before 1.0.2, prod included, talked to this server.
+  static const stagingBaseUrl = 'https://newdev.futuremug.com/v1/api/panel';
+
+  // Panel App API v1 (28 Nov 2026).
   static String _defaultBaseUrl(AppEnvironment env) => switch (env) {
-    AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
-    AppEnvironment.prod => 'https://newdev.futuremug.com/v1/api/panel',
+    AppEnvironment.staging => stagingBaseUrl,
+    AppEnvironment.prod => 'https://futuremug.co.in/v1/api/panel',
     AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
   };
 }

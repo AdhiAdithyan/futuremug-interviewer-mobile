@@ -43,6 +43,32 @@ class ApiClient {
   Future<Map<String, dynamic>> delete(String path, {Options? options}) =>
       _send(() => _dio.delete<dynamic>(path, options: options));
 
+  /// POSTs to [path] on another server ([baseUrl]), with no token and no
+  /// refresh. Used to clean up a session left on a server this build no
+  /// longer talks to.
+  Future<Map<String, dynamic>> postTo(
+    String baseUrl,
+    String path, {
+    Object? body,
+  }) => post('$baseUrl$path', body: body, options: publicCall);
+
+  /// DELETEs [path] on another server ([baseUrl]) with [accessToken]. A 401
+  /// is thrown, never refreshed against this build's server.
+  Future<Map<String, dynamic>> deleteTo(
+    String baseUrl,
+    String path, {
+    required String accessToken,
+  }) => delete(
+    '$baseUrl$path',
+    options: Options(
+      extra: const {AuthInterceptor.skipAuth: true},
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'X-Panel-Token': accessToken,
+      },
+    ),
+  );
+
   Future<Map<String, dynamic>> _send(
     Future<Response<dynamic>> Function() request,
   ) async {

@@ -1,7 +1,7 @@
 name: futuremug_interviewer
 description: "Futuremug Panel App – interview panel companion for Android and iOS (Flutter, Riverpod, go_router, Dio, FCM). Built against Panel App API v1."
 publish_to: "none"
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
