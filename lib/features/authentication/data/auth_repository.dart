@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:futuremug_interviewer/core/config/app_config.dart';
 import 'package:futuremug_interviewer/core/config/device_identity.dart';
 import 'package:futuremug_interviewer/core/logging/app_logger.dart';
 import 'package:futuremug_interviewer/core/network/api_client.dart';
@@ -7,14 +8,22 @@ import 'package:futuremug_interviewer/features/authentication/domain/panel.dart'
 
 /// Sign-in, sessions and push-token registration (API v1 §02).
 class AuthRepository {
-  AuthRepository(this._api, this._storage, this._device);
+  AuthRepository(this._api, this._storage, this._device, this._baseUrl);
 
   final ApiClient _api;
   final SecureStorageService _storage;
   final DeviceIdentity _device;
 
+  /// The API this build talks to. A stored session from any other server
+  /// is dropped rather than sent here.
+  final String _baseUrl;
+
   /// The cached panel if tokens are stored, else null.
   Future<Panel?> restoreSession() async {
+    if (await _storage.readSessionBaseUrl() != _baseUrl) {
+      await _storage.clearSession();
+      return null;
+    }
     final token = await _storage.readAccessToken();
     final refresh = await _storage.readRefreshToken();
     if (token == null || refresh == null) return null;
@@ -44,6 +53,7 @@ class AuthRepository {
       accessToken: data['access_token'] as String,
       refreshToken: data['refresh_token'] as String,
     );
+    await _storage.saveSessionBaseUrl(_baseUrl);
     final panel = Panel.fromJson(
       (data['panel'] as Map<String, dynamic>?) ?? const {},
     );
@@ -93,5 +103,6 @@ final authRepositoryProvider = Provider<AuthRepository>(
     ref.watch(apiClientProvider),
     ref.watch(secureStorageServiceProvider),
     ref.watch(deviceIdentityProvider),
+    ref.watch(appConfigProvider).baseUrl,
   ),
 );
