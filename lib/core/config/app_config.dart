@@ -58,9 +58,12 @@ class AppConfig {
   bool get isMock => environment == AppEnvironment.mock;
   bool get isProduction => environment == AppEnvironment.prod;
 
+  /// Every build before 1.0.2, prod included, talked to this server.
+  static const stagingBaseUrl = 'https://newdev.futuremug.com/v1/api/panel';
+
   // Panel App API v1 (28 Nov 2026).
   static String _defaultBaseUrl(AppEnvironment env) => switch (env) {
-    AppEnvironment.staging => 'https://newdev.futuremug.com/v1/api/panel',
+    AppEnvironment.staging => stagingBaseUrl,
     AppEnvironment.prod => 'https://futuremug.co.in/v1/api/panel',
     AppEnvironment.mock => 'https://mock.futuremug.local/v1/api/panel',
   };

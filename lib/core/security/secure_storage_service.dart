@@ -17,7 +17,7 @@ class SecureStorageService {
   static const _sessionBaseUrlKey = 'fm_session_base_url';
 
   /// The API base URL that issued the stored session. Absent for sessions
-  /// saved before 1.0.2, which may have come from the staging server.
+  /// saved before 1.0.2, which all came from the staging server.
   Future<String?> readSessionBaseUrl() =>
       _storage.read(key: _sessionBaseUrlKey);
 
