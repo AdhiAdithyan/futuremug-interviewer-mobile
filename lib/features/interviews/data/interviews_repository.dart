@@ -24,6 +24,10 @@ class InterviewsRepository {
       ).map(Interview.fromJson).toList(growable: false),
       hasMore: JsonRead.boolean(data['has_more']),
       page: JsonRead.intOr(data['page'], page),
+      filter: InterviewFilter.values.firstWhere(
+        (f) => f.name == data['filter'],
+        orElse: () => filter,
+      ),
     );
   }
 

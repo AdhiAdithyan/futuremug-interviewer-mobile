@@ -60,6 +60,17 @@ class InterviewsController
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
       final next = await _repo.list(filter: arg, page: current.page + 1);
+      // A late answer for another filter or page (or after a refresh
+      // replaced the list) must not be appended.
+      if (next.filter != arg ||
+          next.page != current.page + 1 ||
+          state.valueOrNull?.items != current.items) {
+        final latest = state.valueOrNull;
+        if (latest != null && latest.loadingMore) {
+          state = AsyncData(latest.copyWith(loadingMore: false));
+        }
+        return;
+      }
       state = AsyncData(
         current.copyWith(
           items: [...current.items, ...next.interviews],

@@ -98,6 +98,7 @@ class _FuturemugPanelAppState extends ConsumerState<FuturemugPanelApp>
         if (id != null) {
           ref.read(requestsControllerProvider.notifier).remove(id);
           ref.invalidate(requestDetailProvider(id));
+          unawaited(ref.read(pushServiceProvider).dismissForRequest(id));
         }
         return;
       case NotificationType.newRequest:

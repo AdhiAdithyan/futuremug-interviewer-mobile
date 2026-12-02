@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:futuremug_interviewer/core/network/api_exception.dart';
 
-/// Adds `Authorization: Bearer` and handles 401s (API v1 §01–02):
+/// Adds `Authorization: Bearer` (plus the `X-Panel-Token` fallback for
+/// proxies that strip `Authorization`, API v1.2 §01) and handles 401s (API v1 §01–02):
 ///
 /// * `401 token_expired` → call `/auth/refresh`, store the new pair, retry
 ///   the original call once.
@@ -31,6 +32,11 @@ class AuthInterceptor extends Interceptor {
 
   Future<String?>? _refreshing;
 
+  static void _setToken(RequestOptions options, String token) {
+    options.headers['Authorization'] = 'Bearer $token';
+    options.headers['X-Panel-Token'] = token;
+  }
+
   Future<String?> _refreshOnce() {
     return _refreshing ??= refreshTokens().whenComplete(
       () => _refreshing = null,
@@ -45,7 +51,7 @@ class AuthInterceptor extends Interceptor {
     if (options.extra[skipAuth] != true) {
       final token = await readAccessToken();
       if (token != null && token.isNotEmpty) {
-        options.headers['Authorization'] = 'Bearer $token';
+        _setToken(options, token);
       }
     }
     handler.next(options);
@@ -67,7 +73,7 @@ class AuthInterceptor extends Interceptor {
       final newToken = await _refreshOnce();
       if (newToken != null) {
         try {
-          options.headers['Authorization'] = 'Bearer $newToken';
+          _setToken(options, newToken);
           options.extra[_retried] = true;
           final response = await dio.fetch<dynamic>(options);
           return handler.resolve(response);

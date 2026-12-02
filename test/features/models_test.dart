@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futuremug_interviewer/core/network/api_client.dart';
+import 'package:futuremug_interviewer/features/notifications/data/notifications_repository.dart';
 import 'package:futuremug_interviewer/core/utils/search_helper.dart';
 import 'package:futuremug_interviewer/features/interviews/domain/interview.dart';
 import 'package:futuremug_interviewer/features/notifications/domain/app_notification.dart';
@@ -17,6 +20,7 @@ final _requestJson = {
   'interview_level': 1,
   'total_levels': 2,
   'experience': '3-6 years',
+  'candidate_experience': '4 years',
   'panel_amount': 750,
   'duration_minutes': 60,
   'jd_url': 'https://newdev.futuremug.com/job/x',
@@ -100,7 +104,10 @@ void main() {
   });
 
   test('search is case-insensitive and matches every word', () {
-    expect(SearchHelper.matches('java RAVI', ['Java Developer', 'Ravi Kumar']), isTrue);
+    expect(
+      SearchHelper.matches('java RAVI', ['Java Developer', 'Ravi Kumar']),
+      isTrue,
+    );
     expect(SearchHelper.matches('android', ['Java Developer']), isFalse);
     expect(SearchHelper.matches('  ', ['x']), isTrue);
   });
@@ -114,17 +121,56 @@ void main() {
       'job_title': 'Data Analyst',
       'panel_amount': 900,
     });
+    expect(const RequestQuery(type: RequestType.reschedule).apply([a, b]), [b]);
     expect(
-      const RequestQuery(type: RequestType.reschedule).apply([a, b]),
-      [b],
-    );
-    expect(
-      const RequestQuery(sort: RequestSort.highestAmount)
-          .apply([a, b])
-          .first
-          .requestId,
+      const RequestQuery(
+        sort: RequestSort.highestAmount,
+      ).apply([a, b]).first.requestId,
       43,
     );
     expect(const RequestQuery(search: 'java').apply([a, b]), [a]);
+  });
+
+  test('reads candidate_experience, and tolerates its absence', () {
+    expect(
+      InterviewRequest.fromJson(_requestJson).candidateExperience,
+      '4 years',
+    );
+    expect(
+      InterviewRequest.fromJson(
+        {..._requestJson}..remove('candidate_experience'),
+      ).candidateExperience,
+      isNull,
+    );
+  });
+
+  test('notifications page 2 sends the before query parameter', () async {
+    final queries = <Map<String, dynamic>>[];
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            queries.add(Map.of(options.queryParameters));
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'ok': true,
+                  'data': {'notifications': <dynamic>[], 'has_more': false},
+                },
+              ),
+            );
+          },
+        ),
+      );
+    final repo = NotificationsRepository(ApiClient(dio));
+
+    await repo.list();
+    await repo.list(beforeId: 77);
+
+    expect(queries[0].containsKey('before'), isFalse);
+    expect(queries[1]['before'], 77);
+    expect(queries[1].containsKey('before_id'), isFalse);
   });
 }

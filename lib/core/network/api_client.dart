@@ -61,10 +61,7 @@ class ApiClient {
     if (body is Map<String, dynamic>) {
       if (body['ok'] == false) {
         final (code, message) = ApiException.readError(body);
-        throw UnknownApiException(
-          message ?? 'Something went wrong. Please try again.',
-          code: code,
-        );
+        throw ApiException.fromCode(code, message);
       }
       final data = body['data'];
       if (data is Map<String, dynamic>) return data;

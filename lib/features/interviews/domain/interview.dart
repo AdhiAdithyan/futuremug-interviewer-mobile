@@ -124,9 +124,13 @@ class InterviewPage {
     required this.interviews,
     required this.hasMore,
     required this.page,
+    required this.filter,
   });
 
   final List<Interview> interviews;
   final bool hasMore;
   final int page;
+
+  /// The filter the server answered for (echoed in the response).
+  final InterviewFilter filter;
 }

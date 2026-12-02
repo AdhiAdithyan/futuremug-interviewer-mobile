@@ -62,7 +62,9 @@ void main() {
     final clash = detail.slots.firstWhere((s) => !s.isSelectable);
     await expectLater(
       repo.accept(41, slotStart: clash.startRaw),
-      throwsA(isA<ConflictException>().having((e) => e.code, 'code', 'slot_clash')),
+      throwsA(
+        isA<ConflictException>().having((e) => e.code, 'code', 'slot_clash'),
+      ),
     );
 
     final other = await repo.detail(42);
@@ -84,7 +86,10 @@ void main() {
     final interviews = c.read(interviewsRepositoryProvider);
     final page = await interviews.list();
     final open = page.interviews.firstWhere((i) => i.canConfirm);
-    await interviews.respond(open.interviewId, answer: AttendanceAnswer.confirmed);
+    await interviews.respond(
+      open.interviewId,
+      answer: AttendanceAnswer.confirmed,
+    );
     final after = await interviews.detail(open.interviewId);
     expect(after.confirmation, AttendanceAnswer.confirmed);
 

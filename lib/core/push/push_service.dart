@@ -154,25 +154,73 @@ class PushService {
     if (Platform.isAndroid &&
         type != NotificationType.requestClosed &&
         notification != null) {
+      final requestId = JsonRead.intOrNull(message.data['request_id']);
       unawaited(
         _local.show(
-          message.hashCode,
+          _localId(message.data),
           notification.title,
           notification.body,
-          const NotificationDetails(
+          NotificationDetails(
             android: AndroidNotificationDetails(
               channelId,
               'Interview alerts',
               importance: Importance.high,
               priority: Priority.high,
+              tag: requestId == null ? null : _requestTag(requestId),
             ),
-            iOS: DarwinNotificationDetails(),
+            iOS: const DarwinNotificationDetails(),
           ),
           payload: jsonEncode(message.data),
         ),
       );
     }
     _emit(message.data, opened: false);
+  }
+
+  /// A stable local id, so a later push about the same request replaces
+  /// (and `request_closed` can dismiss) the earlier one.
+  static int _localId(Map<String, dynamic> data) =>
+      JsonRead.intOrNull(data['request_id']) ??
+      JsonRead.intOrNull(data['interview_id']) ??
+      JsonRead.intOrNull(data['notification_id']) ??
+      data.hashCode;
+
+  static String _requestTag(int requestId) => 'request_$requestId';
+
+  /// Removes any tray notification for [requestId] (`request_closed`,
+  /// API v1.2 §03). On Android this also covers notifications the OS
+  /// showed while the app was in the background, matched by tag or payload.
+  Future<void> dismissForRequest(int requestId) async {
+    if (!enabled) return;
+    try {
+      await _local.cancel(requestId, tag: _requestTag(requestId));
+      if (!Platform.isAndroid) return;
+      final active = await _local
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.getActiveNotifications();
+      for (final n in active ?? const <ActiveNotification>[]) {
+        final id = n.id;
+        if (id == null) continue;
+        if (n.tag == _requestTag(requestId) ||
+            _payloadRequestId(n.payload) == requestId) {
+          await _local.cancel(id, tag: n.tag);
+        }
+      }
+    } on Object catch (error) {
+      AppLogger.warning('Could not dismiss request $requestId: $error');
+    }
+  }
+
+  static int? _payloadRequestId(String? payload) {
+    if (payload == null) return null;
+    try {
+      final data = jsonDecode(payload);
+      return data is Map ? JsonRead.intOrNull(data['request_id']) : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   void _emit(Map<String, dynamic> data, {required bool opened}) {
