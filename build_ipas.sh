@@ -11,16 +11,17 @@ cd "$(dirname "$0")"
 
 VERSION_NAME=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([^+]+).*/\1/')
 OUT_DIR=build/ios/ipa
-mkdir -p "${OUT_DIR}"
 
 for flavor in qa live; do
   echo "=========================================="
   echo " Building ${flavor} IPA v${VERSION_NAME}"
   echo "=========================================="
-  flutter build ipa --release --flavor "${flavor}" --output "build/ios/ipa-${flavor}"
-  for ipa in "build/ios/ipa-${flavor}"/*.ipa; do
-    cp "${ipa}" "${OUT_DIR}/FuturemugPanel_v${VERSION_NAME}_${flavor}.ipa"
-  done
+  # flutter writes <app name>.ipa to OUT_DIR, so rename each one before the
+  # next flavor's build overwrites it.
+  rm -f "${OUT_DIR}/futuremug_interviewer.ipa"
+  flutter build ipa --release --flavor "${flavor}"
+  mv "${OUT_DIR}/futuremug_interviewer.ipa" \
+    "${OUT_DIR}/FuturemugPanel_v${VERSION_NAME}_${flavor}.ipa"
   echo ""
 done
 
