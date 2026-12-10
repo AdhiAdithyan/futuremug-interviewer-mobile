@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Which backend the app talks to. Chosen at build time by the Android
-/// flavor (`--flavor qa` is staging, `--flavor live` is prod), or explicitly:
+/// Which backend the app talks to. Chosen at build time by the Android or
+/// iOS flavor (`--flavor qa` is staging, `--flavor live` is prod), or explicitly:
 ///
 ///   flutter run --flavor qa --dart-define=APP_ENV=mock
 ///

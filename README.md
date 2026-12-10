@@ -20,6 +20,13 @@ flutter run --flavor qa --dart-define=APP_ENV=mock       # mock API (no backend 
 Android has two flavors, `qa` and `live`, and `--flavor` is required. Both keep
 the app ID `com.softland.fip`, so only one can be installed on a device at a
 time; the QA build shows as **Futuremug Panel QA** on the launcher.
+
+iOS has the same two flavors, as the Xcode schemes `qa` and `live` (build
+configurations `Debug-qa`, `Release-live` and so on, set up in
+`ios/Flutter/*-qa.xcconfig` and `*-live.xcconfig`). Both keep the bundle ID
+`com.softland.fip`, and the QA build shows as **Futuremug Panel QA** on the
+home screen. On iOS `--flavor` is optional: without it the `Runner` scheme
+builds and talks to staging.
 `APP_ENV` (and `API_BASE_URL`) override the backend the flavor picks.
 
 | `APP_ENV` | Backend |
@@ -39,6 +46,18 @@ To build release APKs for both QA and LIVE environments simultaneously, run the 
 Or build them manually:
 - **QA APK**: `flutter build apk --release --flavor qa` → `FuturemugPanel_v<version>_qa.apk`
 - **LIVE APK**: `flutter build apk --release --flavor live` → `FuturemugPanel_v<version>_live.apk`
+
+### Building QA and LIVE IPAs
+
+On a Mac signed in to the Runner target's Apple team in Xcode, run:
+
+```bash
+./build_ipas.sh
+```
+
+Or build them manually with `flutter build ipa --release --flavor qa` (or
+`live`). The script copies them to
+`build/ios/ipa/FuturemugPanel_v<version>_<flavor>.ipa`.
 
 ### Mock mode try-outs
 

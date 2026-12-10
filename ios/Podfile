@@ -8,6 +8,13 @@ project 'Runner', {
   'Debug' => :debug,
   'Profile' => :release,
   'Release' => :release,
+  # qa (staging) and live (production) flavors, matching the Android ones.
+  'Debug-qa' => :debug,
+  'Profile-qa' => :release,
+  'Release-qa' => :release,
+  'Debug-live' => :debug,
+  'Profile-live' => :release,
+  'Release-live' => :release,
 }
 
 def flutter_root
