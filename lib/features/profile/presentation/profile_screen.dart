@@ -89,16 +89,7 @@ class ProfileScreen extends ConsumerWidget {
                                   letterSpacing: -0.3,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Interviewer ID #${panel.interviewerId}',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+
                               const SizedBox(height: AppSpacing.md),
                               GlassPill(
                                 label: panel.verified
@@ -168,13 +159,6 @@ class ProfileScreen extends ConsumerWidget {
                                   value: panel.whatsapp!,
                                 ),
                               ],
-                              const _TileDivider(),
-                              _ContactTile(
-                                icon: Icons.badge_outlined,
-                                color: AppColors.violet,
-                                label: 'Interviewer ID',
-                                value: '${panel.interviewerId}',
-                              ),
                             ],
                           ),
                         ),

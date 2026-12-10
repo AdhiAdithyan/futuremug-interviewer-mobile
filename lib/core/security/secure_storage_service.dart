@@ -14,6 +14,15 @@ class SecureStorageService {
   static const _panelKey = 'fm_panel_json';
   static const _deviceIdKey = 'fm_device_id';
   static const _pushOptOutKey = 'fm_push_opt_out';
+  static const _sessionBaseUrlKey = 'fm_session_base_url';
+
+  /// The API base URL that issued the stored session. Absent for sessions
+  /// saved before 1.0.2, which all came from the staging server.
+  Future<String?> readSessionBaseUrl() =>
+      _storage.read(key: _sessionBaseUrlKey);
+
+  Future<void> saveSessionBaseUrl(String baseUrl) =>
+      _storage.write(key: _sessionBaseUrlKey, value: baseUrl);
 
   Future<String?> readAccessToken() => _storage.read(key: _accessTokenKey);
 
@@ -62,6 +71,7 @@ class SecureStorageService {
     await _storage.delete(key: _refreshTokenKey);
     await _storage.delete(key: _panelKey);
     await _storage.delete(key: _pushOptOutKey);
+    await _storage.delete(key: _sessionBaseUrlKey);
   }
 }
 

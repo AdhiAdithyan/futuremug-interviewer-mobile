@@ -56,6 +56,22 @@ android {
         }
     }
 
+    // Both flavors keep applicationId com.softland.fip, so they share the one
+    // google-services.json and one Play listing. They cannot be installed side
+    // by side: installing one replaces the other. The QA build gets its own
+    // launcher name so testers can tell which one is on the device.
+    flavorDimensions += "env"
+    productFlavors {
+        create("qa") {
+            dimension = "env"
+            manifestPlaceholders["appLabel"] = "Futuremug Panel QA"
+        }
+        create("live") {
+            dimension = "env"
+            manifestPlaceholders["appLabel"] = "Futuremug Panel"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (hasReleaseKeystore) {
@@ -69,33 +85,37 @@ android {
 
 // APK renaming: after each assemble, copy the built APK(s) into
 // build/app/outputs/flutter-apk/ with a readable name:
-//   release        -> FuturemugPanel_v1.0.0.apk
-//   debug/profile  -> FuturemugPanel_v1.0.0_debug.apk / _profile.apk
-//   split-per-abi  -> FuturemugPanel_v1.0.0_arm64-v8a.apk
+//   qa release     -> FuturemugPanel_v1.0.0_qa.apk
+//   live debug     -> FuturemugPanel_v1.0.0_live_debug.apk
+//   split-per-abi  -> FuturemugPanel_v1.0.0_qa_arm64-v8a.apk
 // The default app-*.apk is left in place because `flutter build apk` looks
 // for that exact name.
 val apkBaseName = "FuturemugPanel"
-listOf("debug", "profile", "release").forEach { buildType ->
-    val variant = buildType.replaceFirstChar { it.uppercase() }
-    val renameTask = tasks.register<Copy>("rename${variant}Apk") {
-        val prefix = "${apkBaseName}_v${flutter.versionName}"
-        from(layout.buildDirectory.dir("outputs/apk/$buildType")) {
-            include("*.apk")
+val apkFlavors = listOf("qa", "live")
+apkFlavors.forEach { flavor ->
+    listOf("debug", "profile", "release").forEach { buildType ->
+        val variant = flavor.replaceFirstChar { it.uppercase() } +
+            buildType.replaceFirstChar { it.uppercase() }
+        val renameTask = tasks.register<Copy>("rename${variant}Apk") {
+            val prefix = "${apkBaseName}_v${flutter.versionName}_$flavor"
+            from(layout.buildDirectory.dir("outputs/apk/$flavor/$buildType")) {
+                include("*.apk")
+            }
+            into(layout.buildDirectory.dir("outputs/flutter-apk"))
+            rename { original ->
+                // app-qa-release.apk -> "", app-qa-arm64-v8a-release.apk -> "_arm64-v8a"
+                val abi = original.removePrefix("app-").removePrefix("$flavor-")
+                    .removeSuffix(".apk").removeSuffix(buildType).trimEnd('-')
+                val suffix = buildList {
+                    if (abi.isNotEmpty()) add(abi)
+                    if (buildType != "release") add(buildType)
+                }.joinToString("") { "_$it" }
+                "$prefix$suffix.apk"
+            }
         }
-        into(layout.buildDirectory.dir("outputs/flutter-apk"))
-        rename { original ->
-            // app-release.apk -> "", app-arm64-v8a-release.apk -> "_arm64-v8a"
-            val abi = original.removePrefix("app-").removeSuffix(".apk")
-                .removeSuffix(buildType).trimEnd('-')
-            val suffix = buildList {
-                if (abi.isNotEmpty()) add(abi)
-                if (buildType != "release") add(buildType)
-            }.joinToString("") { "_$it" }
-            "$prefix$suffix.apk"
+        tasks.matching { it.name == "assemble$variant" }.configureEach {
+            finalizedBy(renameTask)
         }
-    }
-    tasks.matching { it.name == "assemble$variant" }.configureEach {
-        finalizedBy(renameTask)
     }
 }
 
